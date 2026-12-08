@@ -1,67 +1,222 @@
-LICENSE — SOURCE AVAILABLE, STUDY ONLY
-======================================
+LICENSE — SOURCE-AVAILABLE, STUDY-ONLY (v1.0)
+=============================================
 
-Copyright (c) 2026. All rights reserved.
+Copyright (c) 2026 aoaokua. All rights reserved.
 
-This repository, including but not limited to its source code, data files,
-documentation, screenshots, diagrams, and design ideas (collectively, the
-"Work"), is released for **study, research and discussion only**.
+This document is the **complete and only** license for this repository. No
+MIT, Apache, BSD, GPL, MPL or other permissive license is attached to the
+Work, in whole or in part. If any file header, code comment, README passage,
+commit message, issue thread, wiki page, or spoken statement appears to grant
+broader rights than this document, **this document controls**, and such
+statements are to be read as informal description, not as a license.
 
-1. PERMITTED USE
-   You may read the Work, study its design, and run it inside your own
-   experimental / sandbox environment for the purpose of learning. You may
-   quote short excerpts of the design ideas in discussion or writing, provided
-   you clearly attribute the source repository.
+1. DEFINITIONS
 
-2. PROHIBITED USE
-   No license or permission is granted to:
-   (a) deploy, install, or operate the Work against any real production system
-       or real business data;
-   (b) use the Work as, or as part of, an internal enterprise tool;
-   (c) provide the Work, or any derivative of it, as a service to third parties;
-   (d) sell, sublicense, or commercially distribute the Work or any derivative;
-   (e) use the Work for any commercial purpose whatsoever.
+   "Work" means all material in this repository: source code, data files,
+   generated catalogs, documentation, images, diagrams, and any derivative
+   of them.
 
-3. SPECIFIC EXCLUSION
-   The author expressly does NOT grant permission to **Daqing Oilfield (大庆油田)
-   and any of its subordinate, affiliated, or contracted entities**, nor to any
-   other organization or individual, to use the Work in any way beyond reading
-   it. Any use of the Work by such entities — including evaluation, pilot
-   deployment, integration, or derivative development — is unauthorized.
-   Written permission from the author is required for ANY use other than
-   reading and studying.
+   "You" means the individual who reads, clones, or runs the Work.
 
-4. DATA DISCLAIMER
-   The 1,000 "enterprise API contracts" shipped with the Work are **synthetic
-   data**. They do not correspond to any real enterprise system, real vendor,
-   or real business process. Domain names, identifiers, parameters and
-   descriptions are fictional examples.
+   "Study Use" means use strictly for learning about, and forming an opinion
+   on, the design and behaviour of the Work.
 
-5. NO WARRANTY
+   "Production Use" means any use that (i) serves a real business process,
+   (ii) touches real business or personal data, (iii) is relied upon for a
+   decision or an action with real-world effect, or (iv) is operated as part
+   of an organization's systems, whether or not labelled a "pilot",
+   "evaluation", "demo", or "trial".
+
+   "Organization" means any company, government body, public institution,
+   university, non-profit, or other entity, and any person acting for it.
+
+2. GRANT
+
+   Subject to Sections 3 and 5, and solely for Study Use, You are granted a
+   limited, non-exclusive, non-transferable, non-sublicensable license to:
+
+   (a) read, clone, and keep one copy of the Work;
+
+   (b) run the Work on a device that You personally own and control, in an
+       isolated environment, with no connection to any production system and
+       no real business or personal data, in order to observe how it behaves;
+
+   (c) modify that local copy only to the extent necessary to make it run for
+       the purpose in (b);
+
+   (d) quote short excerpts of the design ideas in discussion or writing,
+       with clear attribution to this repository.
+
+   No rights are granted other than those listed above.
+
+3. CONDITIONS
+
+   The grant in Section 2 is conditional on all of the following:
+
+   (a) The use is non-commercial and does not generate revenue, directly or
+       indirectly.
+
+   (b) The Work is not run on infrastructure provided, owned, or administered
+       by an Organization, and is not run for, on behalf of, or in the
+       interest of an Organization.
+
+   (c) No real business data, personal data, or production credentials are
+       processed by the Work.
+
+   (d) No copy of the Work, and no derivative of it, is distributed,
+       published, mirrored, sublicensed, sold, or made available to any third
+       party, by any means.
+
+   (e) All copyright, license and attribution notices are retained in every
+       copy.
+
+   (f) No right is claimed to train, fine-tune, distil, evaluate, or otherwise
+       develop any machine-learning model on the Work, or to include the Work
+       in any dataset, corpus, or benchmark release, without prior written
+       permission.
+
+   (g) No right is claimed to use the name, logo, or marks of the author, or
+       of any entity named in the Work, for any purpose.
+
+4. RESERVATION OF RIGHTS
+
+   All rights not expressly granted in Section 2 are reserved by the copyright
+   holder. There is no implied license, by estoppel, by course of dealing, or
+   otherwise. The Work being publicly visible on a hosting platform results
+   from that platform's terms of service and **does not** constitute a grant
+   of any right to use the Work. This license grants no patent rights, no
+   trademark rights, and no rights in any third-party material.
+
+   Any use by an Organization, and any Production Use by anyone, requires
+   prior written permission from the copyright holder, which may be granted,
+   conditioned, or refused at the holder's sole discretion.
+
+5. SPECIFIC EXCLUSION
+
+   Section 2 does not apply to, and no permission of any kind is granted to:
+
+   **Daqing Oilfield (大庆油田)** and any of its subordinate units, affiliated
+   entities, joint ventures, contractors, subcontractors, or vendors; and any
+   person acting on behalf of any of them.
+
+   Such parties may read the Work only. Evaluation, trial, pilot, deployment,
+   integration, benchmarking, derivative development, or any other use by
+   such parties is unauthorized, and requires the prior written permission of
+   the copyright holder. Permission has not been granted and will not be
+   granted by implication.
+
+6. NO WARRANTY; LIMITATION OF LIABILITY
+
    THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT
-   OF, OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+   SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF, OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS
+   IN THE WORK.
 
-6. TERMINATION
-   Any breach of the terms above immediately and automatically terminates all
-   permissions granted under this license.
+7. TERMINATION
+
+   Any breach of Section 3 or Section 5 terminates the license granted in
+   Section 2 automatically and immediately, without notice. On termination,
+   You must stop all use and destroy all copies and derivatives in Your
+   possession. Termination does not affect the copyright holder's right to
+   pursue any other remedy. Reinstatement requires written permission.
+
+   Use that does not fall within Section 2 was never authorized, and is an
+   infringement of copyright from the outset.
+
+8. SEVERABILITY AND ENTIRE AGREEMENT
+
+   If any provision of this document is held unenforceable or invalid, that
+   provision is limited to the minimum extent necessary and the remaining
+   provisions remain in full force. This document supersedes all prior or
+   contemporaneous statements about the licensing of the Work, and may be
+   amended only in writing by the copyright holder; an amendment applies
+   prospectively only.
+
+9. GOVERNING LAW
+
+   This license is governed by the laws of the People's Republic of China,
+   without regard to conflict-of-laws rules.
 
 ---
 
-中文对照（以英文条款为准）
+中文对照（如有歧义，以英文条款为准）
 
-1. 允许：阅读代码、学习设计、在自己的实验/沙箱环境里跑一遍、注明出处后引用
-   思路用于讨论与写作。
-2. 禁止：接入真实生产系统或真实业务数据；作为企业内部工具使用；对外提供服
-   务；售卖、再许可或商业分发；任何商业用途。
-3. 特别声明：作者明确不授权**大庆油田及其下属单位、关联单位、外包服务商**，
-   以及任何其他单位或个人，以"阅读"以外的任何方式使用本项目。此类单位的评
-   估、试点部署、集成、二次开发均属未授权行为；任何超出阅读与学习的使用，均
-   需取得作者书面许可。
-4. 本仓库内的 1000 条"企业接口契约"为**合成数据**，不对应任何真实企业系统、
-   真实厂商或真实业务流程，其中域名、标识、参数、描述均为虚构示例。
-5. 本项目按现状提供，不附带任何明示或暗示担保；因使用本项目造成的后果由使用
-   者自行承担。
-6. 违反上述任一条款，本许可授予的全部权限立即自动终止。
+本文件是本仓库**唯一且完整**的许可。本仓库未附有任何 MIT、Apache、BSD、
+GPL、MPL 等宽松许可。若任何文件头、代码注释、README 段落、提交信息、
+issue、wiki 或口头表述与本文件不一致，**以本文件为准**，那些表述只能视为
+非正式的说明，不构成许可。
+
+1. 定义
+   "本作品"：本仓库中的全部材料，含源码、数据文件、生成的目录、文档、
+   图片、图表及其衍生品。
+   "您"：阅读、克隆或运行本作品的个人。
+   "学习用途"：仅为了解本作品的设计与运行方式、并形成个人判断而使用。
+   "生产用途"：任何服务于真实业务流程、触碰真实业务或个人数据、其结论或
+   动作产生现实影响、或作为某组织系统的一部分运行的使用——无论其被称为
+   "试点""评估""演示"还是"试用"。
+   "组织"：任何公司、政府机关、事业单位、高校、非营利机构或其他实体，
+   以及代表其行事的人员。
+
+2. 授予
+   在遵守第 3、5 条的前提下，且仅限学习用途，授予您一项有限、非独占、
+   不可转让、不可再许可的许可，允许您：
+   (a) 阅读、克隆并保留一份本作品副本；
+   (b) 在您个人所有并控制的设备上、于隔离环境中运行本作品，该环境不得
+       连接任何生产系统，不得含有真实业务或个人数据，目的仅为观察其行为；
+   (c) 仅为实现 (b) 之目的，对本地副本作必要修改；
+   (d) 在讨论或写作中引用简短的设计思路摘录，并清楚注明出处。
+
+   除上述明确列出的权利外，不授予任何其他权利。
+
+3. 条件
+   第 2 条的授予以下列全部条件为前提：
+   (a) 使用为非商业性质，不直接或间接产生收益；
+   (b) 本作品不在任何组织提供、拥有或管理的设施上运行，也不为任何组织、
+       代表任何组织或为任何组织利益而运行；
+   (c) 本作品不处理任何真实业务数据、个人数据或生产凭据；
+   (d) 不得以任何方式分发、发布、镜像、再许可、出售本作品或其衍生品，
+       不得向任何第三方提供；
+   (e) 每一份副本均须保留全部版权、许可与署名声明；
+   (f) 未经事先书面许可，不得以本作品训练、微调、蒸馏、评测任何机器学习
+       模型，不得将本作品纳入任何数据集、语料库或基准发布；
+   (g) 不得使用作者或本作品中提及的任何实体的名称、标识用于任何目的。
+
+4. 权利保留
+   第 2 条未明确授予的一切权利，均由版权人保留。不存在任何默示许可（包括
+   基于默许、交易惯例或其他理由的许可）。本作品在托管平台上公开可见，系该
+   平台服务条款所致，**不构成**对本作品的任何使用授权。本许可不授予任何
+   专利权、商标权，也不授予任何第三方材料的权利。
+
+   任何组织的使用、任何人的生产用途，均须取得版权人事先书面许可；版权人
+   可自行决定授予、附条件授予或拒绝授予。
+
+5. 特定排除
+   第 2 条不适用于下列主体，且不向其授予任何形式的许可：
+   **大庆油田**及其下属单位、关联单位、合资企业、承包商、分包商、供应商，
+   以及代表上述任何一方行事的人员。
+   上述主体仅可阅读本作品。其评估、试用、试点、部署、集成、基准测试、
+   二次开发或任何其他使用，均属未授权，须取得版权人事先书面许可；该许可
+   未予授予，且不会以默示方式授予。
+
+6. 无担保与责任限制
+   本作品按"现状"提供，不附带任何明示或暗示的担保，包括但不限于适销性、
+   特定用途适用性、权属与不侵权担保。在任何情况下，版权人均不对因本作品
+   或本作品的使用而产生的任何索赔、损害或其他责任承担责任，无论基于合同、
+   侵权或其他理由。
+
+7. 终止
+   违反第 3 条或第 5 条的，第 2 条授予的许可立即自动终止，无需通知。终止
+   后，您须停止一切使用，并销毁所持有的全部副本及衍生品。终止不影响版权人
+   寻求其他救济的权利。恢复许可须经书面同意。
+   不属于第 2 条范围的使用，自始未获授权，自始即构成对著作权的侵害。
+
+8. 可分割性与完整协议
+   本文件任何条款被认定不可执行或无效的，该条款仅在必要的最小范围内受限，
+   其余条款继续完全有效。本文件取代此前或同期关于本作品许可的一切表述；
+   本文件只能由版权人以书面形式修订，修订仅向将来生效。
+
+9. 适用法律
+   本许可受中华人民共和国法律管辖，不适用冲突法规则。

@@ -668,18 +668,18 @@ Roadmap sketch (v0.2.5 → v1.0): extract the Planner, make completion criteria 
 
 ## License and disclaimer
 
-**Read this section before you do anything with the code.**
+This repository carries **exactly one license**: [LICENSE](LICENSE) — source-available, study-only. There is no MIT, Apache, BSD, GPL or other permissive license attached to any part of it. **The numbered list below is a summary for readability, not a license; where the summary and `LICENSE` differ, `LICENSE` controls**, and a summary can never extend the grant.
 
-1. **This project is for study, research and discussion only.** It is a prototype, not a product, and not a deployable design.
-2. **No permission is granted for deployment or business use.** Not for connecting to real production systems, not for processing real business data, not as an internal enterprise tool, not as a service for third parties, not repackaged and sold.
-3. **The author expressly does not grant permission to Daqing Oilfield (大庆油田) and any of its subordinate, affiliated or contracted entities** — nor to any other organization or individual — to use this project in any way beyond reading it. Evaluation, pilot deployment, integration and derivative development by such entities are all unauthorized. Any use beyond reading and study requires prior written permission from the author.
-4. Permitted: reading the code, studying the design, running it locally in your own sandbox, and quoting design ideas with attribution in discussion or writing.
-5. Provided **as is**, without warranty of any kind. Any consequence of use is borne by the user.
+1. **Granted:** personal study use only — read and clone the code, run it on a machine you personally own and control, isolated from any production system and free of real business or personal data, and quote short design excerpts with attribution.
+2. **Not granted:** anything by an organization. Running it inside a company, government body, university or any other entity — including a "pilot", "evaluation", "demo" or "trial" — requires prior written permission. So does any production use, any use with real data, distribution or mirroring, repackaging or resale, providing it as a service, and training, fine-tuning, distilling or benchmarking any model on it.
+3. **Specifically excluded:** Daqing Oilfield (大庆油田) and its subordinate, affiliated, contracted and vendor entities may **read only**. Evaluation, pilot, deployment, integration, benchmarking and derivative development by such entities are unauthorized, have not been permitted, and will not be permitted by implication. This exclusion follows from point 2 — an organization never receives the grant — and is stated separately so it cannot be mistaken for permission.
+4. **Public visibility is not a grant.** The repository is visible because GitHub's terms allow public hosting. Visible does not mean licensed. There is no implied license of any kind, and no patent or trademark right is granted.
+5. Provided **as is**, without warranty. Any consequence of use is borne by the user. Breach of the conditions terminates the grant automatically.
 6. The 1,000 "enterprise API contracts" shipped here are **synthetic data**. They describe no real enterprise, vendor or process. Domain names, identifiers, parameters and descriptions are fictional examples.
 
 The full text, in English and Chinese, is in [LICENSE](LICENSE).
 
-> The license is written this hard for one reason: the shape of this thing — contract catalog + orchestration + gates + audit trail — is one configuration file away from touching production data. The line between "prototype" and "production tool" has to be drawn in a sentence, because it will not be drawn by the code.
+> Why this is written as a narrow grant rather than as a headline slogan: "everyone may use it freely, but nobody may use it" is self-contradictory, and a contradiction about scope is resolved against the party who drafted it. A license that grants nothing beyond a set of enumerated rights, and reserves everything else, is the only formulation that actually holds. The same reasoning applies to the exclusion: it is phrased as a party outside the grant, not as an extra prohibition layered on top of one.
 
 ## References
 
