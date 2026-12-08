@@ -6,7 +6,7 @@
 >
 > 1,000 API assets → one sentence of intent → hybrid recall → step-by-step orchestration → human gate → completion gate → a retrospective the system writes about itself.
 >
-> **No new application. No workflow authored in advance. No tools registered by hand. No waiting for a project slot.** The asset catalog is the only input: the model composes the path at run time out of what actually exists, and the trace it leaves behind becomes the reusable process definition.
+> **No new application. No workflow authored in advance. No hand-written tool wrappers. No waiting for a project slot.** The asset catalog is the only input: the model composes the path at run time out of what actually exists, and the trace it leaves behind becomes the reusable process definition. (An interface still has to enter that catalog with a description and its parameters. That step is not free — it is the first cost listed below.)
 >
 > Nothing here is pre-recorded. Every question you ask really calls a local LLM, really runs vector retrieval, and really issues HTTP calls against an in-process stateful enterprise world. The status codes, latencies, arguments and responses in the trace are produced at run time.
 
@@ -74,14 +74,14 @@ Enterprise work crosses systems. "Reimburse my trip to Shanghai last week — pr
 | --- | --- | --- |
 | **An app per business scenario** | Business users cannot call HTTP; someone must give them a screen | The goal is a sentence. The orchestrator is the screen |
 | **A workflow drawn in advance** | Automation needed an explicit graph: nodes, branches, approvals | The path is composed at run time from the assets that exist, and frozen into a trace afterwards |
-| **Hand-wrapped tools** | A model can only call functions someone registered for it | The contract catalog is the tool registry; 1,000 APIs are callable without writing 1,000 wrappers |
+| **Hand-wrapped tools** | A model can only call functions someone registered for it, which means a schema and a wrapper per interface | The contract catalog is the tool registry: 1,000 APIs are callable without writing 1,000 function definitions. Inferred types and examples do most of the mechanical work — but the description and the parameters still have to be right |
 | **A project slot and a release cycle** | Integration work had to be scheduled | Point it at a host, a document, or a spreadsheet; assets appear in minutes, not quarters |
 
 Four statements, precisely:
 
 1. **No application.** There is no per-scenario front end and no per-scenario service. One canvas shows the run, one console onboards the assets.
 2. **No pre-authored process.** Nothing is modelled before the first run. There is no BPMN file, no YAML flow, no SOP script to maintain.
-3. **No manual tool registration.** Interfaces enter through OpenAPI documents, real HAR traffic, or a spreadsheet a human fills in — not through hand-written function definitions.
+3. **No hand-written tool wrappers.** Interfaces enter through OpenAPI documents, real HAR traffic, or a spreadsheet a human fills in — and the contract schema is generated from that, instead of a developer writing a function definition for each endpoint. What is *not* automated: the business meaning. "Validate the expense report before submission, and return the missing fields" is a sentence a person has to write or confirm; a generator can infer `string` / `required` / `^EXP-\d{4}-\d{4}$`, but it cannot infer why the endpoint exists. This repo is explicit about the difference — the 1,379 type-and-example values it guessed are flagged `placeholder: true` rather than passed off as real.
 4. **No dependency on the next integration project.** Assets are catalogued continuously — scan a range of hosts and ports, import a Swagger file, drop in a ledger — and each newly catalogued interface is immediately usable by the orchestrator.
 
 **Where the process comes from: it is observed, not modelled.**
@@ -93,6 +93,7 @@ The **trace** is the artefact that turns exploration into process: an append-onl
 **What it actually costs — the honest part.**
 
 - **The assets have to be readable first.** An interface that exists only as a screen and a mouse click cannot be orchestrated. Documentation, real traffic, or a human-filled ledger — one of the three is required. That is why this repo ships discovery and a ledger round trip, not just an orchestrator.
+- **The contract description is written by a person, not generated.** This is the one step that never disappears: someone has to say what the interface is *for*, which parameters are genuinely required, and what to do when it refuses. Generators handle types, examples, patterns and enums; they cannot handle business meaning. A catalog with lazy descriptions is a catalog the model will pick from wrongly, and it will pick wrongly quietly.
 - **The first run is exploration, not production.** It will take extra steps, hit a few refusals, and stop for a human. The completion gate exists precisely because that first run is not trustworthy on its own.
 - **The human gate does not disappear.** It moves: from "written into the diagram in advance" to "raised at run time, in front of the person who must actually decide".
 - **Nothing here is an identity system.** "Who may approve what" is a single bit today. Any real deployment needs that layer, and it is not in this repo.
