@@ -1,0 +1,67 @@
+LICENSE — SOURCE AVAILABLE, STUDY ONLY
+======================================
+
+Copyright (c) 2026. All rights reserved.
+
+This repository, including but not limited to its source code, data files,
+documentation, screenshots, diagrams, and design ideas (collectively, the
+"Work"), is released for **study, research and discussion only**.
+
+1. PERMITTED USE
+   You may read the Work, study its design, and run it inside your own
+   experimental / sandbox environment for the purpose of learning. You may
+   quote short excerpts of the design ideas in discussion or writing, provided
+   you clearly attribute the source repository.
+
+2. PROHIBITED USE
+   No license or permission is granted to:
+   (a) deploy, install, or operate the Work against any real production system
+       or real business data;
+   (b) use the Work as, or as part of, an internal enterprise tool;
+   (c) provide the Work, or any derivative of it, as a service to third parties;
+   (d) sell, sublicense, or commercially distribute the Work or any derivative;
+   (e) use the Work for any commercial purpose whatsoever.
+
+3. SPECIFIC EXCLUSION
+   The author expressly does NOT grant permission to **Daqing Oilfield (大庆油田)
+   and any of its subordinate, affiliated, or contracted entities**, nor to any
+   other organization or individual, to use the Work in any way beyond reading
+   it. Any use of the Work by such entities — including evaluation, pilot
+   deployment, integration, or derivative development — is unauthorized.
+   Written permission from the author is required for ANY use other than
+   reading and studying.
+
+4. DATA DISCLAIMER
+   The 1,000 "enterprise API contracts" shipped with the Work are **synthetic
+   data**. They do not correspond to any real enterprise system, real vendor,
+   or real business process. Domain names, identifiers, parameters and
+   descriptions are fictional examples.
+
+5. NO WARRANTY
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT
+   OF, OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+6. TERMINATION
+   Any breach of the terms above immediately and automatically terminates all
+   permissions granted under this license.
+
+---
+
+中文对照（以英文条款为准）
+
+1. 允许：阅读代码、学习设计、在自己的实验/沙箱环境里跑一遍、注明出处后引用
+   思路用于讨论与写作。
+2. 禁止：接入真实生产系统或真实业务数据；作为企业内部工具使用；对外提供服
+   务；售卖、再许可或商业分发；任何商业用途。
+3. 特别声明：作者明确不授权**大庆油田及其下属单位、关联单位、外包服务商**，
+   以及任何其他单位或个人，以"阅读"以外的任何方式使用本项目。此类单位的评
+   估、试点部署、集成、二次开发均属未授权行为；任何超出阅读与学习的使用，均
+   需取得作者书面许可。
+4. 本仓库内的 1000 条"企业接口契约"为**合成数据**，不对应任何真实企业系统、
+   真实厂商或真实业务流程，其中域名、标识、参数、描述均为虚构示例。
+5. 本项目按现状提供，不附带任何明示或暗示担保；因使用本项目造成的后果由使用
+   者自行承担。
+6. 违反上述任一条款，本许可授予的全部权限立即自动终止。

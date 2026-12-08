@@ -1,0 +1,151 @@
+[
+ {
+  "host": "127.0.0.1",
+  "port": 8010,
+  "scheme": "http",
+  "open": true,
+  "proto": "openapi",
+  "server": "kernel/0.2 Python/3.13.16",
+  "title": "",
+  "doc_url": "http://127.0.0.1:8010/openapi.json",
+  "endpoints": 9,
+  "note": "文档 /openapi.json",
+  "at": "2026-12-08 22:16:12",
+  "endpoints_list": {
+   "endpoints": [
+    {
+     "method": "POST",
+     "path": "/k/run",
+     "source": "doc"
+    },
+    {
+     "method": "GET",
+     "path": "/k/trace/{id}",
+     "source": "doc"
+    },
+    {
+     "method": "POST",
+     "path": "/k/approve",
+     "source": "doc"
+    },
+    {
+     "method": "GET",
+     "path": "/k/contracts",
+     "source": "doc"
+    },
+    {
+     "method": "GET",
+     "path": "/k/spec/{id}",
+     "source": "doc"
+    },
+    {
+     "method": "POST",
+     "path": "/k/ingest",
+     "source": "doc"
+    },
+    {
+     "method": "POST",
+     "path": "/k/discover",
+     "source": "doc"
+    },
+    {
+     "method": "GET",
+     "path": "/k/assets",
+     "source": "doc"
+    },
+    {
+     "method": "GET",
+     "path": "/k/models",
+     "source": "doc"
+    }
+   ],
+   "via": "doc",
+   "total": 9,
+   "note": "来自自描述文档 /openapi.json（路径+方法都是它自己写的）"
+  }
+ },
+ {
+  "host": "127.0.0.1",
+  "port": 8099,
+  "scheme": "http",
+  "open": true,
+  "proto": "web",
+  "server": "ApiUniverseDemo/1.0 Python/3.13.16",
+  "title": "API 宇宙 · 1000 个企业接口的智能编排演示",
+  "doc_url": "",
+  "endpoints": 0,
+  "note": "HTML 站点，非接口服务；抽到 6 条字面路径",
+  "at": "2026-12-08 21:47:13",
+  "endpoints_list": {
+   "endpoints": [
+    "/api/meta",
+    "/api/reset",
+    "/api/ask",
+    "/api/last",
+    "/api/intervene",
+    "/api/approve"
+   ],
+   "via": "html+js",
+   "note": "从页面（含内联脚本）里抽到的字面路径；只有路径没有方法，未调用验证，只登记为候选"
+  }
+ },
+ {
+  "host": "127.0.0.1",
+  "port": 0,
+  "scheme": "http",
+  "open": true,
+  "proto": "traffic",
+  "title": "流量 127.0.0.1（来源端口 8010,8099）",
+  "server": "",
+  "doc_url": "",
+  "endpoints": 3,
+  "note": "HAR 反推：3 个路径模板，4 次请求",
+  "at": "2026-12-08 21:39:14",
+  "endpoints_list": {
+   "hosts": [
+    [
+     "127.0.0.1",
+     4
+    ]
+   ],
+   "endpoints": [
+    {
+     "method": "GET",
+     "template": "/k/trace/{id}",
+     "count": 2,
+     "status": [
+      200
+     ],
+     "sample": "/k/trace/TRC-96A3535A28",
+     "query": [],
+     "port": 8010
+    },
+    {
+     "method": "POST",
+     "template": "/k/approve",
+     "count": 1,
+     "status": [
+      200
+     ],
+     "sample": "/k/approve",
+     "query": [],
+     "port": 8010
+    },
+    {
+     "method": "POST",
+     "template": "/api/ask",
+     "count": 1,
+     "status": [
+      200
+     ],
+     "sample": "/api/ask",
+     "query": [
+      "reset"
+     ],
+     "port": 8099
+    }
+   ],
+   "total": 3
+  }
+ }
+]

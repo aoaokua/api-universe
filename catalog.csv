@@ -1,0 +1,1001 @@
+﻿id,业务域,对象,动作,风险,方法,路径,是否需要人工,幂等,权限域,补偿动作,SLA(ms),负责人,描述
+fin.expense.claim.detail,费控报销,报销单,详情,read,GET,/fin/expense/claim/detail,否,是,fin_expense:read,-,222,财务共享平台组,按报销单号获取详情：金额、关联出差申请、项目、成本中心、当前状态与发票张数，用于流程中途核对上下文。
+fin.expense.claim.validate,费控报销,报销单,校验,read,POST,/fin/expense/claim/validate,否,是,fin_expense:read,-,365,财务共享平台组,校验报销单是否具备提交条件：逐项检查项目成本中心、预算科目、发票齐全度、差旅标准与预算余额，返回缺口清单，并标注每个缺口属于可自动补、需审批还是需本人补件。
+fin.expense.claim.submit,费控报销,报销单,提交,write,POST,/fin/expense/claim/submit,否,是,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,177,财务共享平台组,提交报销单进入财务复核：前置条件（成本中心、审批通过、预算充足）不满足时拒绝并返回原因；通过则生成凭证。幂等，重复提交返回同一流水号。
+fin.expense.claim.update,费控报销,报销单,变更,write,POST,/fin/expense/claim/update,否,否,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,386,财务共享平台组,变更报销单的指定字段（employee_id、amount、project_id）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.claim.cancel,费控报销,报销单,作废,write,POST,/fin/expense/claim/cancel,否,是,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,198,财务共享平台组,作废报销单并释放其占用的预算额度，返回释放明细；用于审批驳回或流程失败后的补偿。
+fin.expense.claim.archive,费控报销,报销单,归档,write,POST,/fin/expense/claim/archive,否,否,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,200,财务共享平台组,将已完成的报销单连同发票影像与审批记录归档，生成档案号与可审计的证据链。
+fin.expense.invoice.query,费控报销,发票,查询,read,GET,/fin/expense/invoice/query,否,是,fin_expense:read,-,210,财务共享平台组,查询某张报销单下的发票池：返回已挂接发票明细（类型、金额、开票方、开票日期）与缺失类型清单，用于识别缺票。
+fin.expense.policy.validate,费控报销,差旅标准,校验,read,POST,/fin/expense/policy/validate,否,是,fin_expense:read,-,489,财务共享平台组,按员工职级、出差城市与费用类型校验差旅标准：返回住宿、交通、补助的限额与实际金额对比，标记超标项。
+fin.expense.payment.detail,费控报销,付款单,详情,read,GET,/fin/expense/payment/detail,否,是,fin_expense:read,-,419,财务共享平台组,按payment_id获取付款单的完整详情，返回payee、amount、bank_account及生效状态，用于流程中途补全上下文。
+fin.expense.claim.query,费控报销,报销单,查询,read,GET,/fin/expense/claim/query,否,是,fin_expense:read,-,98,财务共享平台组,检索符合条件的报销单集合（employee_id、amount、project_id），返回主键与关键属性，供流程筛选与关联。
+fin.expense.claim.create,费控报销,报销单,创建,write,POST,/fin/expense/claim/create,否,是,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,113,财务共享平台组,发起报销单，校验必填项后落库，返回主键与初始状态。
+fin.expense.claim.approve,费控报销,报销单,审批,approve,POST,/fin/expense/claim/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,248,财务共享平台组,对报销单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.claim.reconcile,费控报销,报销单,核对,read,POST,/fin/expense/claim/reconcile,否,是,fin_expense:read,-,486,财务共享平台组,核对报销单与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.expense.claim.calc,费控报销,报销单,试算,read,POST,/fin/expense/claim/calc,否,是,fin_expense:read,-,453,财务共享平台组,按规则与参数试算报销单相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.expense.claim.export,费控报销,报销单,导出,read,GET,/fin/expense/claim/export,否,是,fin_expense:read,-,296,财务共享平台组,导出报销单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.claim.notify,费控报销,报销单,通知,write,POST,/fin/expense/claim/notify,否,否,fin_expense:write,调用 fin.expense.claim.cancel 或人工回滚并留痕,169,财务共享平台组,就报销单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.loan.detail,费控报销,借款单,详情,read,GET,/fin/expense/loan/detail,否,是,fin_expense:read,-,231,财务共享平台组,读取借款单的权威记录（含employee_id、amount、purpose），供跨系统比对与回填使用。
+fin.expense.loan.query,费控报销,借款单,查询,read,GET,/fin/expense/loan/query,否,是,fin_expense:read,-,279,财务共享平台组,按条件分页查询费控报销域下的借款单，支持employee_id、amount、purpose过滤，返回列表与状态，用于取数与展示。
+fin.expense.loan.validate,费控报销,借款单,校验,read,POST,/fin/expense/loan/validate,否,是,fin_expense:read,-,443,财务共享平台组,对借款单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.expense.loan.create,费控报销,借款单,创建,write,POST,/fin/expense/loan/create,否,是,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,246,财务共享平台组,创建一张借款单，写入employee_id、amount、purpose并登记幂等键，返回业务主键，供流程发起新事项。
+fin.expense.loan.submit,费控报销,借款单,提交,write,POST,/fin/expense/loan/submit,否,是,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,390,财务共享平台组,提交借款单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.expense.loan.approve,费控报销,借款单,审批,approve,POST,/fin/expense/loan/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,184,财务共享平台组,对借款单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.loan.update,费控报销,借款单,变更,write,POST,/fin/expense/loan/update,否,否,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,321,财务共享平台组,变更借款单的指定字段（employee_id、amount、purpose）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.loan.cancel,费控报销,借款单,作废,write,POST,/fin/expense/loan/cancel,否,是,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,445,财务共享平台组,作废借款单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.expense.loan.archive,费控报销,借款单,归档,write,POST,/fin/expense/loan/archive,否,否,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,453,财务共享平台组,将借款单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.expense.loan.reconcile,费控报销,借款单,核对,read,POST,/fin/expense/loan/reconcile,否,是,fin_expense:read,-,487,财务共享平台组,核对借款单与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.expense.loan.calc,费控报销,借款单,试算,read,POST,/fin/expense/loan/calc,否,是,fin_expense:read,-,401,财务共享平台组,按规则与参数试算借款单相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.expense.loan.export,费控报销,借款单,导出,read,GET,/fin/expense/loan/export,否,是,fin_expense:read,-,228,财务共享平台组,导出借款单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.loan.notify,费控报销,借款单,通知,write,POST,/fin/expense/loan/notify,否,否,fin_expense:write,调用 fin.expense.loan.cancel 或人工回滚并留痕,121,财务共享平台组,就借款单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.travel_request.detail,费控报销,出差申请单,详情,read,GET,/fin/expense/travel_request/detail,否,是,fin_expense:read,-,358,财务共享平台组,按request_id获取出差申请单的完整详情，返回employee_id、city、start_date及生效状态，用于流程中途补全上下文。
+fin.expense.travel_request.query,费控报销,出差申请单,查询,read,GET,/fin/expense/travel_request/query,否,是,fin_expense:read,-,437,财务共享平台组,检索符合条件的出差申请单集合（employee_id、city、start_date），返回主键与关键属性，供流程筛选与关联。
+fin.expense.travel_request.validate,费控报销,出差申请单,校验,read,POST,/fin/expense/travel_request/validate,否,是,fin_expense:read,-,370,财务共享平台组,校验出差申请单是否满足费控报销域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+fin.expense.travel_request.create,费控报销,出差申请单,创建,write,POST,/fin/expense/travel_request/create,否,是,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,98,财务共享平台组,发起出差申请单，校验必填项后落库，返回主键与初始状态。
+fin.expense.travel_request.submit,费控报销,出差申请单,提交,write,POST,/fin/expense/travel_request/submit,否,是,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,161,财务共享平台组,提交出差申请单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.expense.travel_request.approve,费控报销,出差申请单,审批,approve,POST,/fin/expense/travel_request/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,377,财务共享平台组,对出差申请单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.travel_request.update,费控报销,出差申请单,变更,write,POST,/fin/expense/travel_request/update,否,否,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,230,财务共享平台组,变更出差申请单的指定字段（employee_id、city、start_date）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.travel_request.cancel,费控报销,出差申请单,作废,write,POST,/fin/expense/travel_request/cancel,否,是,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,257,财务共享平台组,作废出差申请单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.expense.travel_request.archive,费控报销,出差申请单,归档,write,POST,/fin/expense/travel_request/archive,否,否,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,98,财务共享平台组,将出差申请单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.expense.travel_request.reconcile,费控报销,出差申请单,核对,read,POST,/fin/expense/travel_request/reconcile,否,是,fin_expense:read,-,434,财务共享平台组,核对出差申请单与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.expense.travel_request.calc,费控报销,出差申请单,试算,read,POST,/fin/expense/travel_request/calc,否,是,fin_expense:read,-,188,财务共享平台组,按规则与参数试算出差申请单相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.expense.travel_request.export,费控报销,出差申请单,导出,read,GET,/fin/expense/travel_request/export,否,是,fin_expense:read,-,275,财务共享平台组,导出出差申请单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.travel_request.notify,费控报销,出差申请单,通知,write,POST,/fin/expense/travel_request/notify,否,否,fin_expense:write,调用 fin.expense.travel_request.cancel 或人工回滚并留痕,302,财务共享平台组,就出差申请单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.invoice.detail,费控报销,发票,详情,read,GET,/fin/expense/invoice/detail,否,是,fin_expense:read,-,309,财务共享平台组,读取发票的权威记录（含amount、vendor、invoice_date），供跨系统比对与回填使用。
+fin.expense.invoice.validate,费控报销,发票,校验,read,POST,/fin/expense/invoice/validate,否,是,fin_expense:read,-,498,财务共享平台组,对发票做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.expense.invoice.create,费控报销,发票,创建,write,POST,/fin/expense/invoice/create,否,是,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,196,财务共享平台组,创建一张发票，写入amount、vendor、invoice_date并登记幂等键，返回业务主键，供流程发起新事项。
+fin.expense.invoice.submit,费控报销,发票,提交,write,POST,/fin/expense/invoice/submit,否,是,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,109,财务共享平台组,提交发票进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.expense.invoice.approve,费控报销,发票,审批,approve,POST,/fin/expense/invoice/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,341,财务共享平台组,对发票执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.invoice.update,费控报销,发票,变更,write,POST,/fin/expense/invoice/update,否,否,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,337,财务共享平台组,变更发票的指定字段（amount、vendor、invoice_date）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.invoice.cancel,费控报销,发票,作废,write,POST,/fin/expense/invoice/cancel,否,是,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,205,财务共享平台组,作废发票并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.expense.invoice.archive,费控报销,发票,归档,write,POST,/fin/expense/invoice/archive,否,否,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,258,财务共享平台组,将发票连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.expense.invoice.reconcile,费控报销,发票,核对,read,POST,/fin/expense/invoice/reconcile,否,是,fin_expense:read,-,482,财务共享平台组,核对发票与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.expense.invoice.calc,费控报销,发票,试算,read,POST,/fin/expense/invoice/calc,否,是,fin_expense:read,-,297,财务共享平台组,按规则与参数试算发票相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.expense.invoice.export,费控报销,发票,导出,read,GET,/fin/expense/invoice/export,否,是,fin_expense:read,-,236,财务共享平台组,导出发票的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.invoice.notify,费控报销,发票,通知,write,POST,/fin/expense/invoice/notify,否,否,fin_expense:write,调用 fin.expense.invoice.cancel 或人工回滚并留痕,335,财务共享平台组,就发票相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.policy.detail,费控报销,差旅标准,详情,read,GET,/fin/expense/policy/detail,否,是,fin_expense:read,-,207,财务共享平台组,按employee_level获取差旅标准的完整详情，返回city、expense_type及生效状态，用于流程中途补全上下文。
+fin.expense.policy.query,费控报销,差旅标准,查询,read,GET,/fin/expense/policy/query,否,是,fin_expense:read,-,118,财务共享平台组,检索符合条件的差旅标准集合（city、expense_type），返回主键与关键属性，供流程筛选与关联。
+fin.expense.policy.sync,费控报销,差旅标准,同步,write,POST,/fin/expense/policy/sync,否,是,fin_expense:write,调用 fin.expense.policy.cancel 或人工回滚并留痕,82,财务共享平台组,从权威源同步差旅标准主数据，返回同步条数、冲突清单与版本号。
+fin.expense.policy.update,费控报销,差旅标准,变更,write,POST,/fin/expense/policy/update,否,否,fin_expense:write,调用 fin.expense.policy.cancel 或人工回滚并留痕,255,财务共享平台组,变更差旅标准的指定字段（city、expense_type）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.policy.export,费控报销,差旅标准,导出,read,GET,/fin/expense/policy/export,否,是,fin_expense:read,-,479,财务共享平台组,导出差旅标准的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.expense_type.detail,费控报销,费用类型,详情,read,GET,/fin/expense/expense_type/detail,否,是,fin_expense:read,-,437,财务共享平台组,按type_code获取费用类型的完整详情，返回category及生效状态，用于流程中途补全上下文。
+fin.expense.expense_type.query,费控报销,费用类型,查询,read,GET,/fin/expense/expense_type/query,否,是,fin_expense:read,-,132,财务共享平台组,检索符合条件的费用类型集合（category），返回主键与关键属性，供流程筛选与关联。
+fin.expense.expense_type.validate,费控报销,费用类型,校验,read,POST,/fin/expense/expense_type/validate,否,是,fin_expense:read,-,394,财务共享平台组,校验费用类型是否满足费控报销域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+fin.expense.expense_type.sync,费控报销,费用类型,同步,write,POST,/fin/expense/expense_type/sync,否,是,fin_expense:write,调用 fin.expense.expense_type.cancel 或人工回滚并留痕,106,财务共享平台组,从权威源同步费用类型主数据，返回同步条数、冲突清单与版本号。
+fin.expense.expense_type.update,费控报销,费用类型,变更,write,POST,/fin/expense/expense_type/update,否,否,fin_expense:write,调用 fin.expense.expense_type.cancel 或人工回滚并留痕,408,财务共享平台组,变更费用类型的指定字段（category）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.expense_type.export,费控报销,费用类型,导出,read,GET,/fin/expense/expense_type/export,否,是,fin_expense:read,-,304,财务共享平台组,导出费用类型的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.payment.query,费控报销,付款单,查询,read,GET,/fin/expense/payment/query,否,是,fin_expense:read,-,409,财务共享平台组,检索符合条件的付款单集合（payee、amount、bank_account），返回主键与关键属性，供流程筛选与关联。
+fin.expense.payment.validate,费控报销,付款单,校验,read,POST,/fin/expense/payment/validate,否,是,fin_expense:read,-,134,财务共享平台组,校验付款单是否满足费控报销域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+fin.expense.payment.create,费控报销,付款单,创建,write,POST,/fin/expense/payment/create,否,是,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,349,财务共享平台组,发起付款单，校验必填项后落库，返回主键与初始状态。
+fin.expense.payment.submit,费控报销,付款单,提交,write,POST,/fin/expense/payment/submit,否,是,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,250,财务共享平台组,提交付款单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.expense.payment.approve,费控报销,付款单,审批,approve,POST,/fin/expense/payment/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,162,财务共享平台组,对付款单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.payment.update,费控报销,付款单,变更,write,POST,/fin/expense/payment/update,否,否,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,366,财务共享平台组,变更付款单的指定字段（payee、amount、bank_account）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.expense.payment.cancel,费控报销,付款单,作废,write,POST,/fin/expense/payment/cancel,否,是,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,431,财务共享平台组,作废付款单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.expense.payment.archive,费控报销,付款单,归档,write,POST,/fin/expense/payment/archive,否,否,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,213,财务共享平台组,将付款单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.expense.payment.reconcile,费控报销,付款单,核对,read,POST,/fin/expense/payment/reconcile,否,是,fin_expense:read,-,334,财务共享平台组,核对付款单与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.expense.payment.calc,费控报销,付款单,试算,read,POST,/fin/expense/payment/calc,否,是,fin_expense:read,-,387,财务共享平台组,按规则与参数试算付款单相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.expense.payment.export,费控报销,付款单,导出,read,GET,/fin/expense/payment/export,否,是,fin_expense:read,-,229,财务共享平台组,导出付款单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.expense.payment.notify,费控报销,付款单,通知,write,POST,/fin/expense/payment/notify,否,否,fin_expense:write,调用 fin.expense.payment.cancel 或人工回滚并留痕,297,财务共享平台组,就付款单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.approval_flow.query,费控报销,审批流定义,查询,read,GET,/fin/expense/approval_flow/query,否,是,fin_expense:read,-,299,财务共享平台组,检索符合条件的审批流定义集合（business_type、org_id），返回主键与关键属性，供流程筛选与关联。
+fin.expense.approval_flow.detail,费控报销,审批流定义,详情,read,GET,/fin/expense/approval_flow/detail,否,是,fin_expense:read,-,385,财务共享平台组,按flow_id获取审批流定义的完整详情，返回business_type、org_id及生效状态，用于流程中途补全上下文。
+fin.expense.approval_flow.create,费控报销,审批流定义,创建,write,POST,/fin/expense/approval_flow/create,否,是,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,201,财务共享平台组,发起审批流定义，校验必填项后落库，返回主键与初始状态。
+fin.expense.approval_flow.approve,费控报销,审批流定义,审批,approve,POST,/fin/expense/approval_flow/approve,是,否,fin_expense:write,审批不可自动回滚，需走人工复核与撤销流程,409,财务共享平台组,对审批流定义执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.expense.approval_flow.urge,费控报销,审批流定义,催办,write,POST,/fin/expense/approval_flow/urge,否,否,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,431,财务共享平台组,对审批流定义的待办人发起催办，升级提醒级别并记录催办次数。
+fin.expense.approval_flow.close,费控报销,审批流定义,关闭,write,POST,/fin/expense/approval_flow/close,否,否,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,312,财务共享平台组,关闭审批流定义并结算其后续事项，返回关闭状态与需归档的材料清单。
+fin.expense.approval_flow.cancel,费控报销,审批流定义,作废,write,POST,/fin/expense/approval_flow/cancel,否,是,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,216,财务共享平台组,作废审批流定义并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.expense.approval_flow.notify,费控报销,审批流定义,通知,write,POST,/fin/expense/approval_flow/notify,否,否,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,108,财务共享平台组,就审批流定义相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.expense.approval_flow.archive,费控报销,审批流定义,归档,write,POST,/fin/expense/approval_flow/archive,否,否,fin_expense:write,调用 fin.expense.approval_flow.cancel 或人工回滚并留痕,309,财务共享平台组,将审批流定义连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.expense.budget_occupation.detail,费控报销,预算占用单,详情,read,GET,/fin/expense/budget_occupation/detail,否,是,fin_expense:read,-,310,财务共享平台组,按occupation_id获取预算占用单的完整详情，返回budget_id、amount及生效状态，用于流程中途补全上下文。
+fin.expense.budget_occupation.query,费控报销,预算占用单,查询,read,GET,/fin/expense/budget_occupation/query,否,是,fin_expense:read,-,400,财务共享平台组,检索符合条件的预算占用单集合（budget_id、amount），返回主键与关键属性，供流程筛选与关联。
+fin.gl.voucher.detail,总账核算,会计凭证,详情,read,GET,/fin/gl/voucher/detail,否,是,fin_gl:read,-,435,财务核算组,按voucher_id获取会计凭证的完整详情，返回period、amount及生效状态，用于流程中途补全上下文。
+fin.gl.voucher.query,总账核算,会计凭证,查询,read,GET,/fin/gl/voucher/query,否,是,fin_gl:read,-,308,财务核算组,检索符合条件的会计凭证集合（period、amount），返回主键与关键属性，供流程筛选与关联。
+fin.gl.voucher.validate,总账核算,会计凭证,校验,read,POST,/fin/gl/voucher/validate,否,是,fin_gl:read,-,174,财务核算组,校验会计凭证是否满足总账核算域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+fin.gl.voucher.create,总账核算,会计凭证,创建,write,POST,/fin/gl/voucher/create,否,是,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,217,财务核算组,发起会计凭证，校验必填项后落库，返回主键与初始状态。
+fin.gl.voucher.submit,总账核算,会计凭证,提交,write,POST,/fin/gl/voucher/submit,否,是,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,82,财务核算组,提交会计凭证进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.gl.voucher.approve,总账核算,会计凭证,审批,approve,POST,/fin/gl/voucher/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,492,财务核算组,对会计凭证执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.voucher.update,总账核算,会计凭证,变更,write,POST,/fin/gl/voucher/update,否,否,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,212,财务核算组,变更会计凭证的指定字段（period、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.voucher.cancel,总账核算,会计凭证,作废,write,POST,/fin/gl/voucher/cancel,否,是,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,365,财务核算组,作废会计凭证并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.voucher.archive,总账核算,会计凭证,归档,write,POST,/fin/gl/voucher/archive,否,否,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,465,财务核算组,将会计凭证连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.voucher.reconcile,总账核算,会计凭证,核对,read,POST,/fin/gl/voucher/reconcile,否,是,fin_gl:read,-,375,财务核算组,核对会计凭证与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.gl.voucher.calc,总账核算,会计凭证,试算,read,POST,/fin/gl/voucher/calc,否,是,fin_gl:read,-,115,财务核算组,按规则与参数试算会计凭证相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.gl.voucher.export,总账核算,会计凭证,导出,read,GET,/fin/gl/voucher/export,否,是,fin_gl:read,-,296,财务核算组,导出会计凭证的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.voucher.notify,总账核算,会计凭证,通知,write,POST,/fin/gl/voucher/notify,否,否,fin_gl:write,调用 fin.gl.voucher.cancel 或人工回滚并留痕,157,财务核算组,就会计凭证相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.gl.account.detail,总账核算,会计科目,详情,read,GET,/fin/gl/account/detail,否,是,fin_gl:read,-,256,财务核算组,读取会计科目的权威记录（含account_name、balance_direction），供跨系统比对与回填使用。
+fin.gl.account.query,总账核算,会计科目,查询,read,GET,/fin/gl/account/query,否,是,fin_gl:read,-,369,财务核算组,按条件分页查询总账核算域下的会计科目，支持account_name、balance_direction过滤，返回列表与状态，用于取数与展示。
+fin.gl.account.validate,总账核算,会计科目,校验,read,POST,/fin/gl/account/validate,否,是,fin_gl:read,-,485,财务核算组,对会计科目做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.gl.account.sync,总账核算,会计科目,同步,write,POST,/fin/gl/account/sync,否,是,fin_gl:write,调用 fin.gl.account.cancel 或人工回滚并留痕,134,财务核算组,从权威源同步会计科目主数据，返回同步条数、冲突清单与版本号。
+fin.gl.account.update,总账核算,会计科目,变更,write,POST,/fin/gl/account/update,否,否,fin_gl:write,调用 fin.gl.account.cancel 或人工回滚并留痕,498,财务核算组,变更会计科目的指定字段（account_name、balance_direction）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.account.export,总账核算,会计科目,导出,read,GET,/fin/gl/account/export,否,是,fin_gl:read,-,380,财务核算组,导出会计科目的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.period.detail,总账核算,会计期间,详情,read,GET,/fin/gl/period/detail,否,是,fin_gl:read,-,86,财务核算组,读取会计期间的权威记录（含start_date、end_date），供跨系统比对与回填使用。
+fin.gl.period.query,总账核算,会计期间,查询,read,GET,/fin/gl/period/query,否,是,fin_gl:read,-,298,财务核算组,按条件分页查询总账核算域下的会计期间，支持start_date、end_date过滤，返回列表与状态，用于取数与展示。
+fin.gl.period.validate,总账核算,会计期间,校验,read,POST,/fin/gl/period/validate,否,是,fin_gl:read,-,181,财务核算组,对会计期间做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.gl.period.sync,总账核算,会计期间,同步,write,POST,/fin/gl/period/sync,否,是,fin_gl:write,调用 fin.gl.period.cancel 或人工回滚并留痕,300,财务核算组,从权威源同步会计期间主数据，返回同步条数、冲突清单与版本号。
+fin.gl.period.update,总账核算,会计期间,变更,write,POST,/fin/gl/period/update,否,否,fin_gl:write,调用 fin.gl.period.cancel 或人工回滚并留痕,489,财务核算组,变更会计期间的指定字段（start_date、end_date）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.period.export,总账核算,会计期间,导出,read,GET,/fin/gl/period/export,否,是,fin_gl:read,-,274,财务核算组,导出会计期间的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.entry.detail,总账核算,凭证分录,详情,read,GET,/fin/gl/entry/detail,否,是,fin_gl:read,-,161,财务核算组,读取凭证分录的权威记录（含voucher_id、debit、credit），供跨系统比对与回填使用。
+fin.gl.entry.query,总账核算,凭证分录,查询,read,GET,/fin/gl/entry/query,否,是,fin_gl:read,-,352,财务核算组,按条件分页查询总账核算域下的凭证分录，支持voucher_id、debit、credit过滤，返回列表与状态，用于取数与展示。
+fin.gl.entry.validate,总账核算,凭证分录,校验,read,POST,/fin/gl/entry/validate,否,是,fin_gl:read,-,121,财务核算组,对凭证分录做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.gl.entry.create,总账核算,凭证分录,创建,write,POST,/fin/gl/entry/create,否,是,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,252,财务核算组,创建一张凭证分录，写入voucher_id、debit、credit并登记幂等键，返回业务主键，供流程发起新事项。
+fin.gl.entry.submit,总账核算,凭证分录,提交,write,POST,/fin/gl/entry/submit,否,是,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,80,财务核算组,提交凭证分录进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.gl.entry.approve,总账核算,凭证分录,审批,approve,POST,/fin/gl/entry/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,133,财务核算组,对凭证分录执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.entry.update,总账核算,凭证分录,变更,write,POST,/fin/gl/entry/update,否,否,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,491,财务核算组,变更凭证分录的指定字段（voucher_id、debit、credit）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.entry.cancel,总账核算,凭证分录,作废,write,POST,/fin/gl/entry/cancel,否,是,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,174,财务核算组,作废凭证分录并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.entry.archive,总账核算,凭证分录,归档,write,POST,/fin/gl/entry/archive,否,否,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,396,财务核算组,将凭证分录连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.entry.reconcile,总账核算,凭证分录,核对,read,POST,/fin/gl/entry/reconcile,否,是,fin_gl:read,-,133,财务核算组,核对凭证分录与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.gl.entry.calc,总账核算,凭证分录,试算,read,POST,/fin/gl/entry/calc,否,是,fin_gl:read,-,85,财务核算组,按规则与参数试算凭证分录相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.gl.entry.export,总账核算,凭证分录,导出,read,GET,/fin/gl/entry/export,否,是,fin_gl:read,-,458,财务核算组,导出凭证分录的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.entry.notify,总账核算,凭证分录,通知,write,POST,/fin/gl/entry/notify,否,否,fin_gl:write,调用 fin.gl.entry.cancel 或人工回滚并留痕,350,财务核算组,就凭证分录相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.gl.reconciliation.query,总账核算,对账任务,查询,read,GET,/fin/gl/reconciliation/query,否,是,fin_gl:read,-,327,财务核算组,按条件分页查询总账核算域下的对账任务，支持period、system_pair过滤，返回列表与状态，用于取数与展示。
+fin.gl.reconciliation.detail,总账核算,对账任务,详情,read,GET,/fin/gl/reconciliation/detail,否,是,fin_gl:read,-,196,财务核算组,读取对账任务的权威记录（含period、system_pair），供跨系统比对与回填使用。
+fin.gl.reconciliation.create,总账核算,对账任务,创建,write,POST,/fin/gl/reconciliation/create,否,是,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,170,财务核算组,创建一张对账任务，写入period、system_pair并登记幂等键，返回业务主键，供流程发起新事项。
+fin.gl.reconciliation.approve,总账核算,对账任务,审批,approve,POST,/fin/gl/reconciliation/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,150,财务核算组,对对账任务执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.reconciliation.urge,总账核算,对账任务,催办,write,POST,/fin/gl/reconciliation/urge,否,否,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,125,财务核算组,对对账任务的待办人发起催办，升级提醒级别并记录催办次数。
+fin.gl.reconciliation.close,总账核算,对账任务,关闭,write,POST,/fin/gl/reconciliation/close,否,否,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,381,财务核算组,关闭对账任务并结算其后续事项，返回关闭状态与需归档的材料清单。
+fin.gl.reconciliation.cancel,总账核算,对账任务,作废,write,POST,/fin/gl/reconciliation/cancel,否,是,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,228,财务核算组,作废对账任务并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.reconciliation.notify,总账核算,对账任务,通知,write,POST,/fin/gl/reconciliation/notify,否,否,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,486,财务核算组,就对账任务相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.gl.reconciliation.archive,总账核算,对账任务,归档,write,POST,/fin/gl/reconciliation/archive,否,否,fin_gl:write,调用 fin.gl.reconciliation.cancel 或人工回滚并留痕,104,财务核算组,将对账任务连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.closing.query,总账核算,结账任务,查询,read,GET,/fin/gl/closing/query,否,是,fin_gl:read,-,93,财务核算组,检索符合条件的结账任务集合（period、org_id），返回主键与关键属性，供流程筛选与关联。
+fin.gl.closing.detail,总账核算,结账任务,详情,read,GET,/fin/gl/closing/detail,否,是,fin_gl:read,-,313,财务核算组,按closing_id获取结账任务的完整详情，返回period、org_id及生效状态，用于流程中途补全上下文。
+fin.gl.closing.create,总账核算,结账任务,创建,write,POST,/fin/gl/closing/create,否,是,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,314,财务核算组,发起结账任务，校验必填项后落库，返回主键与初始状态。
+fin.gl.closing.approve,总账核算,结账任务,审批,approve,POST,/fin/gl/closing/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,87,财务核算组,对结账任务执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.closing.urge,总账核算,结账任务,催办,write,POST,/fin/gl/closing/urge,否,否,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,118,财务核算组,对结账任务的待办人发起催办，升级提醒级别并记录催办次数。
+fin.gl.closing.close,总账核算,结账任务,关闭,write,POST,/fin/gl/closing/close,否,否,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,354,财务核算组,关闭结账任务并结算其后续事项，返回关闭状态与需归档的材料清单。
+fin.gl.closing.cancel,总账核算,结账任务,作废,write,POST,/fin/gl/closing/cancel,否,是,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,443,财务核算组,作废结账任务并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.closing.notify,总账核算,结账任务,通知,write,POST,/fin/gl/closing/notify,否,否,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,292,财务核算组,就结账任务相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.gl.closing.archive,总账核算,结账任务,归档,write,POST,/fin/gl/closing/archive,否,否,fin_gl:write,调用 fin.gl.closing.cancel 或人工回滚并留痕,232,财务核算组,将结账任务连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.report.detail,总账核算,财务报表,详情,read,GET,/fin/gl/report/detail,否,是,fin_gl:read,-,103,财务核算组,按report_id获取财务报表的完整详情，返回report_type、period及生效状态，用于流程中途补全上下文。
+fin.gl.report.query,总账核算,财务报表,查询,read,GET,/fin/gl/report/query,否,是,fin_gl:read,-,110,财务核算组,检索符合条件的财务报表集合（report_type、period），返回主键与关键属性，供流程筛选与关联。
+fin.gl.report.validate,总账核算,财务报表,校验,read,POST,/fin/gl/report/validate,否,是,fin_gl:read,-,261,财务核算组,校验财务报表是否满足总账核算域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+fin.gl.report.create,总账核算,财务报表,创建,write,POST,/fin/gl/report/create,否,是,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,388,财务核算组,发起财务报表，校验必填项后落库，返回主键与初始状态。
+fin.gl.report.submit,总账核算,财务报表,提交,write,POST,/fin/gl/report/submit,否,是,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,484,财务核算组,提交财务报表进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.gl.report.approve,总账核算,财务报表,审批,approve,POST,/fin/gl/report/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,483,财务核算组,对财务报表执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.report.update,总账核算,财务报表,变更,write,POST,/fin/gl/report/update,否,否,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,201,财务核算组,变更财务报表的指定字段（report_type、period）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.report.cancel,总账核算,财务报表,作废,write,POST,/fin/gl/report/cancel,否,是,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,154,财务核算组,作废财务报表并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.report.archive,总账核算,财务报表,归档,write,POST,/fin/gl/report/archive,否,否,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,448,财务核算组,将财务报表连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.report.reconcile,总账核算,财务报表,核对,read,POST,/fin/gl/report/reconcile,否,是,fin_gl:read,-,449,财务核算组,核对财务报表与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.gl.report.calc,总账核算,财务报表,试算,read,POST,/fin/gl/report/calc,否,是,fin_gl:read,-,278,财务核算组,按规则与参数试算财务报表相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.gl.report.export,总账核算,财务报表,导出,read,GET,/fin/gl/report/export,否,是,fin_gl:read,-,193,财务核算组,导出财务报表的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.report.notify,总账核算,财务报表,通知,write,POST,/fin/gl/report/notify,否,否,fin_gl:write,调用 fin.gl.report.cancel 或人工回滚并留痕,288,财务核算组,就财务报表相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+fin.gl.adjustment.detail,总账核算,调整单,详情,read,GET,/fin/gl/adjustment/detail,否,是,fin_gl:read,-,416,财务核算组,读取调整单的权威记录（含period、amount），供跨系统比对与回填使用。
+fin.gl.adjustment.query,总账核算,调整单,查询,read,GET,/fin/gl/adjustment/query,否,是,fin_gl:read,-,370,财务核算组,按条件分页查询总账核算域下的调整单，支持period、amount过滤，返回列表与状态，用于取数与展示。
+fin.gl.adjustment.validate,总账核算,调整单,校验,read,POST,/fin/gl/adjustment/validate,否,是,fin_gl:read,-,290,财务核算组,对调整单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+fin.gl.adjustment.create,总账核算,调整单,创建,write,POST,/fin/gl/adjustment/create,否,是,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,446,财务核算组,创建一张调整单，写入period、amount并登记幂等键，返回业务主键，供流程发起新事项。
+fin.gl.adjustment.submit,总账核算,调整单,提交,write,POST,/fin/gl/adjustment/submit,否,是,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,241,财务核算组,提交调整单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+fin.gl.adjustment.approve,总账核算,调整单,审批,approve,POST,/fin/gl/adjustment/approve,是,否,fin_gl:write,审批不可自动回滚，需走人工复核与撤销流程,300,财务核算组,对调整单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+fin.gl.adjustment.update,总账核算,调整单,变更,write,POST,/fin/gl/adjustment/update,否,否,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,271,财务核算组,变更调整单的指定字段（period、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+fin.gl.adjustment.cancel,总账核算,调整单,作废,write,POST,/fin/gl/adjustment/cancel,否,是,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,245,财务核算组,作废调整单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+fin.gl.adjustment.archive,总账核算,调整单,归档,write,POST,/fin/gl/adjustment/archive,否,否,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,129,财务核算组,将调整单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+fin.gl.adjustment.reconcile,总账核算,调整单,核对,read,POST,/fin/gl/adjustment/reconcile,否,是,fin_gl:read,-,112,财务核算组,核对调整单与关联系统的数据一致性，返回差异明细与建议处理方式。
+fin.gl.adjustment.calc,总账核算,调整单,试算,read,POST,/fin/gl/adjustment/calc,否,是,fin_gl:read,-,494,财务核算组,按规则与参数试算调整单相关金额或指标，返回结果与计算口径，不做任何写操作。
+fin.gl.adjustment.export,总账核算,调整单,导出,read,GET,/fin/gl/adjustment/export,否,是,fin_gl:read,-,352,财务核算组,导出调整单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+fin.gl.adjustment.notify,总账核算,调整单,通知,write,POST,/fin/gl/adjustment/notify,否,否,fin_gl:write,调用 fin.gl.adjustment.cancel 或人工回滚并留痕,371,财务核算组,就调整单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+budget.occupation.detail,预算成本,预算占用,详情,read,GET,/budget/occupation/detail,否,是,budget:read,-,401,预算管理组,按占用单号查询预算占用明细：占用金额、占用状态、关联业务单据与释放情况。
+budget.execution.detail,预算成本,预算执行分析,详情,read,GET,/budget/execution/detail,否,是,budget:read,-,238,预算管理组,按预算科目与期间查询预算执行情况：返回预算总额、已执行金额、可用余额与控制级别，用于判断这笔支出能否占用。
+budget.transfer.create,预算成本,预算调剂单,创建,write,POST,/budget/transfer/create,否,是,budget:write,调用 budget.transfer.cancel 或人工回滚并留痕,113,预算管理组,发起预算调剂：从源科目调出、调入目标科目，返回调剂单号；用于预算不足时的合规调整。
+budget.version.detail,预算成本,预算版本,详情,read,GET,/budget/version/detail,否,是,budget:read,-,261,预算管理组,按version_id获取预算版本的完整详情，返回fiscal_year、status及生效状态，用于流程中途补全上下文。
+budget.version.query,预算成本,预算版本,查询,read,GET,/budget/version/query,否,是,budget:read,-,222,预算管理组,检索符合条件的预算版本集合（fiscal_year、status），返回主键与关键属性，供流程筛选与关联。
+budget.version.validate,预算成本,预算版本,校验,read,POST,/budget/version/validate,否,是,budget:read,-,324,预算管理组,校验预算版本是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.version.sync,预算成本,预算版本,同步,write,POST,/budget/version/sync,否,是,budget:write,调用 budget.version.cancel 或人工回滚并留痕,257,预算管理组,从权威源同步预算版本主数据，返回同步条数、冲突清单与版本号。
+budget.version.update,预算成本,预算版本,变更,write,POST,/budget/version/update,否,否,budget:write,调用 budget.version.cancel 或人工回滚并留痕,310,预算管理组,变更预算版本的指定字段（fiscal_year、status）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.version.export,预算成本,预算版本,导出,read,GET,/budget/version/export,否,是,budget:read,-,472,预算管理组,导出预算版本的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.subject.detail,预算成本,预算科目,详情,read,GET,/budget/subject/detail,否,是,budget:read,-,276,预算管理组,按subject_code获取预算科目的完整详情，返回subject_name、control_type及生效状态，用于流程中途补全上下文。
+budget.subject.query,预算成本,预算科目,查询,read,GET,/budget/subject/query,否,是,budget:read,-,349,预算管理组,检索符合条件的预算科目集合（subject_name、control_type），返回主键与关键属性，供流程筛选与关联。
+budget.subject.validate,预算成本,预算科目,校验,read,POST,/budget/subject/validate,否,是,budget:read,-,150,预算管理组,校验预算科目是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.subject.sync,预算成本,预算科目,同步,write,POST,/budget/subject/sync,否,是,budget:write,调用 budget.subject.cancel 或人工回滚并留痕,266,预算管理组,从权威源同步预算科目主数据，返回同步条数、冲突清单与版本号。
+budget.subject.update,预算成本,预算科目,变更,write,POST,/budget/subject/update,否,否,budget:write,调用 budget.subject.cancel 或人工回滚并留痕,391,预算管理组,变更预算科目的指定字段（subject_name、control_type）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.subject.export,预算成本,预算科目,导出,read,GET,/budget/subject/export,否,是,budget:read,-,456,预算管理组,导出预算科目的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.occupation.query,预算成本,预算占用,查询,read,GET,/budget/occupation/query,否,是,budget:read,-,170,预算管理组,检索符合条件的预算占用集合（subject_code、amount），返回主键与关键属性，供流程筛选与关联。
+budget.occupation.validate,预算成本,预算占用,校验,read,POST,/budget/occupation/validate,否,是,budget:read,-,302,预算管理组,校验预算占用是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.occupation.create,预算成本,预算占用,创建,write,POST,/budget/occupation/create,否,是,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,447,预算管理组,发起预算占用，校验必填项后落库，返回主键与初始状态。
+budget.occupation.submit,预算成本,预算占用,提交,write,POST,/budget/occupation/submit,否,是,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,258,预算管理组,提交预算占用进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+budget.occupation.approve,预算成本,预算占用,审批,approve,POST,/budget/occupation/approve,是,否,budget:write,审批不可自动回滚，需走人工复核与撤销流程,211,预算管理组,对预算占用执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+budget.occupation.update,预算成本,预算占用,变更,write,POST,/budget/occupation/update,否,否,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,87,预算管理组,变更预算占用的指定字段（subject_code、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.occupation.cancel,预算成本,预算占用,作废,write,POST,/budget/occupation/cancel,否,是,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,339,预算管理组,作废预算占用并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+budget.occupation.archive,预算成本,预算占用,归档,write,POST,/budget/occupation/archive,否,否,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,282,预算管理组,将预算占用连同附件与审批记录归档，生成可追溯的档案号与证据链。
+budget.occupation.reconcile,预算成本,预算占用,核对,read,POST,/budget/occupation/reconcile,否,是,budget:read,-,236,预算管理组,核对预算占用与关联系统的数据一致性，返回差异明细与建议处理方式。
+budget.occupation.calc,预算成本,预算占用,试算,read,POST,/budget/occupation/calc,否,是,budget:read,-,402,预算管理组,按规则与参数试算预算占用相关金额或指标，返回结果与计算口径，不做任何写操作。
+budget.occupation.export,预算成本,预算占用,导出,read,GET,/budget/occupation/export,否,是,budget:read,-,494,预算管理组,导出预算占用的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.occupation.notify,预算成本,预算占用,通知,write,POST,/budget/occupation/notify,否,否,budget:write,调用 budget.occupation.cancel 或人工回滚并留痕,111,预算管理组,就预算占用相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+budget.adjustment.detail,预算成本,预算调整单,详情,read,GET,/budget/adjustment/detail,否,是,budget:read,-,323,预算管理组,读取预算调整单的权威记录（含subject_code、delta），供跨系统比对与回填使用。
+budget.adjustment.query,预算成本,预算调整单,查询,read,GET,/budget/adjustment/query,否,是,budget:read,-,448,预算管理组,按条件分页查询预算成本域下的预算调整单，支持subject_code、delta过滤，返回列表与状态，用于取数与展示。
+budget.adjustment.validate,预算成本,预算调整单,校验,read,POST,/budget/adjustment/validate,否,是,budget:read,-,248,预算管理组,对预算调整单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+budget.adjustment.create,预算成本,预算调整单,创建,write,POST,/budget/adjustment/create,否,是,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,378,预算管理组,创建一张预算调整单，写入subject_code、delta并登记幂等键，返回业务主键，供流程发起新事项。
+budget.adjustment.submit,预算成本,预算调整单,提交,write,POST,/budget/adjustment/submit,否,是,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,105,预算管理组,提交预算调整单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+budget.adjustment.approve,预算成本,预算调整单,审批,approve,POST,/budget/adjustment/approve,是,否,budget:write,审批不可自动回滚，需走人工复核与撤销流程,126,预算管理组,对预算调整单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+budget.adjustment.update,预算成本,预算调整单,变更,write,POST,/budget/adjustment/update,否,否,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,304,预算管理组,变更预算调整单的指定字段（subject_code、delta）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.adjustment.cancel,预算成本,预算调整单,作废,write,POST,/budget/adjustment/cancel,否,是,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,271,预算管理组,作废预算调整单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+budget.adjustment.archive,预算成本,预算调整单,归档,write,POST,/budget/adjustment/archive,否,否,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,88,预算管理组,将预算调整单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+budget.adjustment.reconcile,预算成本,预算调整单,核对,read,POST,/budget/adjustment/reconcile,否,是,budget:read,-,139,预算管理组,核对预算调整单与关联系统的数据一致性，返回差异明细与建议处理方式。
+budget.adjustment.calc,预算成本,预算调整单,试算,read,POST,/budget/adjustment/calc,否,是,budget:read,-,413,预算管理组,按规则与参数试算预算调整单相关金额或指标，返回结果与计算口径，不做任何写操作。
+budget.adjustment.export,预算成本,预算调整单,导出,read,GET,/budget/adjustment/export,否,是,budget:read,-,159,预算管理组,导出预算调整单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.adjustment.notify,预算成本,预算调整单,通知,write,POST,/budget/adjustment/notify,否,否,budget:write,调用 budget.adjustment.cancel 或人工回滚并留痕,99,预算管理组,就预算调整单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+budget.execution.query,预算成本,预算执行分析,查询,read,GET,/budget/execution/query,否,是,budget:read,-,398,预算管理组,检索符合条件的预算执行分析集合（period、executed、available），返回主键与关键属性，供流程筛选与关联。
+budget.execution.validate,预算成本,预算执行分析,校验,read,POST,/budget/execution/validate,否,是,budget:read,-,320,预算管理组,校验预算执行分析是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.execution.create,预算成本,预算执行分析,创建,write,POST,/budget/execution/create,否,是,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,395,预算管理组,发起预算执行分析，校验必填项后落库，返回主键与初始状态。
+budget.execution.submit,预算成本,预算执行分析,提交,write,POST,/budget/execution/submit,否,是,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,231,预算管理组,提交预算执行分析进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+budget.execution.approve,预算成本,预算执行分析,审批,approve,POST,/budget/execution/approve,是,否,budget:write,审批不可自动回滚，需走人工复核与撤销流程,186,预算管理组,对预算执行分析执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+budget.execution.update,预算成本,预算执行分析,变更,write,POST,/budget/execution/update,否,否,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,142,预算管理组,变更预算执行分析的指定字段（period、executed、available）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.execution.cancel,预算成本,预算执行分析,作废,write,POST,/budget/execution/cancel,否,是,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,204,预算管理组,作废预算执行分析并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+budget.execution.archive,预算成本,预算执行分析,归档,write,POST,/budget/execution/archive,否,否,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,102,预算管理组,将预算执行分析连同附件与审批记录归档，生成可追溯的档案号与证据链。
+budget.execution.reconcile,预算成本,预算执行分析,核对,read,POST,/budget/execution/reconcile,否,是,budget:read,-,495,预算管理组,核对预算执行分析与关联系统的数据一致性，返回差异明细与建议处理方式。
+budget.execution.calc,预算成本,预算执行分析,试算,read,POST,/budget/execution/calc,否,是,budget:read,-,477,预算管理组,按规则与参数试算预算执行分析相关金额或指标，返回结果与计算口径，不做任何写操作。
+budget.execution.export,预算成本,预算执行分析,导出,read,GET,/budget/execution/export,否,是,budget:read,-,358,预算管理组,导出预算执行分析的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.execution.notify,预算成本,预算执行分析,通知,write,POST,/budget/execution/notify,否,否,budget:write,调用 budget.execution.cancel 或人工回滚并留痕,359,预算管理组,就预算执行分析相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+budget.forecast.detail,预算成本,滚动预测,详情,read,GET,/budget/forecast/detail,否,是,budget:read,-,132,预算管理组,读取滚动预测的权威记录（含subject_code、period），供跨系统比对与回填使用。
+budget.forecast.query,预算成本,滚动预测,查询,read,GET,/budget/forecast/query,否,是,budget:read,-,163,预算管理组,按条件分页查询预算成本域下的滚动预测，支持subject_code、period过滤，返回列表与状态，用于取数与展示。
+budget.forecast.validate,预算成本,滚动预测,校验,read,POST,/budget/forecast/validate,否,是,budget:read,-,452,预算管理组,对滚动预测做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+budget.forecast.create,预算成本,滚动预测,创建,write,POST,/budget/forecast/create,否,是,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,230,预算管理组,创建一张滚动预测，写入subject_code、period并登记幂等键，返回业务主键，供流程发起新事项。
+budget.forecast.submit,预算成本,滚动预测,提交,write,POST,/budget/forecast/submit,否,是,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,454,预算管理组,提交滚动预测进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+budget.forecast.approve,预算成本,滚动预测,审批,approve,POST,/budget/forecast/approve,是,否,budget:write,审批不可自动回滚，需走人工复核与撤销流程,358,预算管理组,对滚动预测执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+budget.forecast.update,预算成本,滚动预测,变更,write,POST,/budget/forecast/update,否,否,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,155,预算管理组,变更滚动预测的指定字段（subject_code、period）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.forecast.cancel,预算成本,滚动预测,作废,write,POST,/budget/forecast/cancel,否,是,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,97,预算管理组,作废滚动预测并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+budget.forecast.archive,预算成本,滚动预测,归档,write,POST,/budget/forecast/archive,否,否,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,378,预算管理组,将滚动预测连同附件与审批记录归档，生成可追溯的档案号与证据链。
+budget.forecast.reconcile,预算成本,滚动预测,核对,read,POST,/budget/forecast/reconcile,否,是,budget:read,-,92,预算管理组,核对滚动预测与关联系统的数据一致性，返回差异明细与建议处理方式。
+budget.forecast.calc,预算成本,滚动预测,试算,read,POST,/budget/forecast/calc,否,是,budget:read,-,295,预算管理组,按规则与参数试算滚动预测相关金额或指标，返回结果与计算口径，不做任何写操作。
+budget.forecast.export,预算成本,滚动预测,导出,read,GET,/budget/forecast/export,否,是,budget:read,-,321,预算管理组,导出滚动预测的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.forecast.notify,预算成本,滚动预测,通知,write,POST,/budget/forecast/notify,否,否,budget:write,调用 budget.forecast.cancel 或人工回滚并留痕,300,预算管理组,就滚动预测相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+budget.cost_center.detail,预算成本,成本中心,详情,read,GET,/budget/cost_center/detail,否,是,budget:read,-,369,预算管理组,按cost_center获取成本中心的完整详情，返回name、owner及生效状态，用于流程中途补全上下文。
+budget.cost_center.query,预算成本,成本中心,查询,read,GET,/budget/cost_center/query,否,是,budget:read,-,439,预算管理组,检索符合条件的成本中心集合（name、owner），返回主键与关键属性，供流程筛选与关联。
+budget.cost_center.validate,预算成本,成本中心,校验,read,POST,/budget/cost_center/validate,否,是,budget:read,-,253,预算管理组,校验成本中心是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.cost_center.sync,预算成本,成本中心,同步,write,POST,/budget/cost_center/sync,否,是,budget:write,调用 budget.cost_center.cancel 或人工回滚并留痕,322,预算管理组,从权威源同步成本中心主数据，返回同步条数、冲突清单与版本号。
+budget.cost_center.update,预算成本,成本中心,变更,write,POST,/budget/cost_center/update,否,否,budget:write,调用 budget.cost_center.cancel 或人工回滚并留痕,149,预算管理组,变更成本中心的指定字段（name、owner）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.cost_center.export,预算成本,成本中心,导出,read,GET,/budget/cost_center/export,否,是,budget:read,-,240,预算管理组,导出成本中心的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.profit_center.detail,预算成本,利润中心,详情,read,GET,/budget/profit_center/detail,否,是,budget:read,-,417,预算管理组,按profit_center获取利润中心的完整详情，返回name及生效状态，用于流程中途补全上下文。
+budget.profit_center.query,预算成本,利润中心,查询,read,GET,/budget/profit_center/query,否,是,budget:read,-,326,预算管理组,检索符合条件的利润中心集合（name），返回主键与关键属性，供流程筛选与关联。
+budget.profit_center.validate,预算成本,利润中心,校验,read,POST,/budget/profit_center/validate,否,是,budget:read,-,422,预算管理组,校验利润中心是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.profit_center.sync,预算成本,利润中心,同步,write,POST,/budget/profit_center/sync,否,是,budget:write,调用 budget.profit_center.cancel 或人工回滚并留痕,364,预算管理组,从权威源同步利润中心主数据，返回同步条数、冲突清单与版本号。
+budget.profit_center.update,预算成本,利润中心,变更,write,POST,/budget/profit_center/update,否,否,budget:write,调用 budget.profit_center.cancel 或人工回滚并留痕,385,预算管理组,变更利润中心的指定字段（name）并记录变更原因与操作人，用于跨系统回填缺失信息。
+budget.profit_center.export,预算成本,利润中心,导出,read,GET,/budget/profit_center/export,否,是,budget:read,-,377,预算管理组,导出利润中心的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+budget.allocation_rule.detail,预算成本,分摊规则,详情,read,GET,/budget/allocation_rule/detail,否,是,budget:read,-,254,预算管理组,按rule_id获取分摊规则的完整详情，返回basis、target及生效状态，用于流程中途补全上下文。
+budget.allocation_rule.query,预算成本,分摊规则,查询,read,GET,/budget/allocation_rule/query,否,是,budget:read,-,237,预算管理组,检索符合条件的分摊规则集合（basis、target），返回主键与关键属性，供流程筛选与关联。
+budget.allocation_rule.validate,预算成本,分摊规则,校验,read,POST,/budget/allocation_rule/validate,否,是,budget:read,-,290,预算管理组,校验分摊规则是否满足预算成本域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+budget.allocation_rule.sync,预算成本,分摊规则,同步,write,POST,/budget/allocation_rule/sync,否,是,budget:write,调用 budget.allocation_rule.cancel 或人工回滚并留痕,174,预算管理组,从权威源同步分摊规则主数据，返回同步条数、冲突清单与版本号。
+budget.allocation_rule.update,预算成本,分摊规则,变更,write,POST,/budget/allocation_rule/update,否,否,budget:write,调用 budget.allocation_rule.cancel 或人工回滚并留痕,339,预算管理组,变更分摊规则的指定字段（basis、target）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.requisition.detail,采购供应,采购申请单,详情,read,GET,/procurement/requisition/detail,否,是,procurement:read,-,263,采购共享中心,按requisition_id获取采购申请单的完整详情，返回requester、amount、category及生效状态，用于流程中途补全上下文。
+procurement.requisition.query,采购供应,采购申请单,查询,read,GET,/procurement/requisition/query,否,是,procurement:read,-,270,采购共享中心,检索符合条件的采购申请单集合（requester、amount、category），返回主键与关键属性，供流程筛选与关联。
+procurement.requisition.validate,采购供应,采购申请单,校验,read,POST,/procurement/requisition/validate,否,是,procurement:read,-,181,采购共享中心,校验采购申请单是否满足采购供应域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+procurement.requisition.create,采购供应,采购申请单,创建,write,POST,/procurement/requisition/create,否,是,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,350,采购共享中心,发起采购申请单，校验必填项后落库，返回主键与初始状态。
+procurement.requisition.submit,采购供应,采购申请单,提交,write,POST,/procurement/requisition/submit,否,是,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,110,采购共享中心,提交采购申请单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.requisition.approve,采购供应,采购申请单,审批,approve,POST,/procurement/requisition/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,385,采购共享中心,对采购申请单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.requisition.update,采购供应,采购申请单,变更,write,POST,/procurement/requisition/update,否,否,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,445,采购共享中心,变更采购申请单的指定字段（requester、amount、category）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.requisition.cancel,采购供应,采购申请单,作废,write,POST,/procurement/requisition/cancel,否,是,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,376,采购共享中心,作废采购申请单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.requisition.archive,采购供应,采购申请单,归档,write,POST,/procurement/requisition/archive,否,否,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,343,采购共享中心,将采购申请单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.requisition.reconcile,采购供应,采购申请单,核对,read,POST,/procurement/requisition/reconcile,否,是,procurement:read,-,388,采购共享中心,核对采购申请单与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.requisition.calc,采购供应,采购申请单,试算,read,POST,/procurement/requisition/calc,否,是,procurement:read,-,282,采购共享中心,按规则与参数试算采购申请单相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.requisition.export,采购供应,采购申请单,导出,read,GET,/procurement/requisition/export,否,是,procurement:read,-,408,采购共享中心,导出采购申请单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.requisition.notify,采购供应,采购申请单,通知,write,POST,/procurement/requisition/notify,否,否,procurement:write,调用 procurement.requisition.cancel 或人工回滚并留痕,386,采购共享中心,就采购申请单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.order.detail,采购供应,采购订单,详情,read,GET,/procurement/order/detail,否,是,procurement:read,-,153,采购共享中心,读取采购订单的权威记录（含vendor_id、amount、delivery_date），供跨系统比对与回填使用。
+procurement.order.query,采购供应,采购订单,查询,read,GET,/procurement/order/query,否,是,procurement:read,-,453,采购共享中心,按条件分页查询采购供应域下的采购订单，支持vendor_id、amount、delivery_date过滤，返回列表与状态，用于取数与展示。
+procurement.order.validate,采购供应,采购订单,校验,read,POST,/procurement/order/validate,否,是,procurement:read,-,191,采购共享中心,对采购订单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+procurement.order.create,采购供应,采购订单,创建,write,POST,/procurement/order/create,否,是,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,149,采购共享中心,创建一张采购订单，写入vendor_id、amount、delivery_date并登记幂等键，返回业务主键，供流程发起新事项。
+procurement.order.submit,采购供应,采购订单,提交,write,POST,/procurement/order/submit,否,是,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,276,采购共享中心,提交采购订单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.order.approve,采购供应,采购订单,审批,approve,POST,/procurement/order/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,176,采购共享中心,对采购订单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.order.update,采购供应,采购订单,变更,write,POST,/procurement/order/update,否,否,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,134,采购共享中心,变更采购订单的指定字段（vendor_id、amount、delivery_date）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.order.cancel,采购供应,采购订单,作废,write,POST,/procurement/order/cancel,否,是,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,237,采购共享中心,作废采购订单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.order.archive,采购供应,采购订单,归档,write,POST,/procurement/order/archive,否,否,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,424,采购共享中心,将采购订单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.order.reconcile,采购供应,采购订单,核对,read,POST,/procurement/order/reconcile,否,是,procurement:read,-,128,采购共享中心,核对采购订单与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.order.calc,采购供应,采购订单,试算,read,POST,/procurement/order/calc,否,是,procurement:read,-,175,采购共享中心,按规则与参数试算采购订单相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.order.export,采购供应,采购订单,导出,read,GET,/procurement/order/export,否,是,procurement:read,-,354,采购共享中心,导出采购订单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.order.notify,采购供应,采购订单,通知,write,POST,/procurement/order/notify,否,否,procurement:write,调用 procurement.order.cancel 或人工回滚并留痕,236,采购共享中心,就采购订单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.vendor.detail,采购供应,供应商,详情,read,GET,/procurement/vendor/detail,否,是,procurement:read,-,334,采购共享中心,按vendor_id获取供应商的完整详情，返回vendor_name、status及生效状态，用于流程中途补全上下文。
+procurement.vendor.query,采购供应,供应商,查询,read,GET,/procurement/vendor/query,否,是,procurement:read,-,260,采购共享中心,检索符合条件的供应商集合（vendor_name、status），返回主键与关键属性，供流程筛选与关联。
+procurement.vendor.validate,采购供应,供应商,校验,read,POST,/procurement/vendor/validate,否,是,procurement:read,-,425,采购共享中心,校验供应商是否满足采购供应域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+procurement.vendor.sync,采购供应,供应商,同步,write,POST,/procurement/vendor/sync,否,是,procurement:write,调用 procurement.vendor.cancel 或人工回滚并留痕,435,采购共享中心,从权威源同步供应商主数据，返回同步条数、冲突清单与版本号。
+procurement.vendor.update,采购供应,供应商,变更,write,POST,/procurement/vendor/update,否,否,procurement:write,调用 procurement.vendor.cancel 或人工回滚并留痕,418,采购共享中心,变更供应商的指定字段（vendor_name、status）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.vendor.export,采购供应,供应商,导出,read,GET,/procurement/vendor/export,否,是,procurement:read,-,168,采购共享中心,导出供应商的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.rfq.detail,采购供应,询价单,详情,read,GET,/procurement/rfq/detail,否,是,procurement:read,-,228,采购共享中心,按rfq_id获取询价单的完整详情，返回category、deadline及生效状态，用于流程中途补全上下文。
+procurement.rfq.query,采购供应,询价单,查询,read,GET,/procurement/rfq/query,否,是,procurement:read,-,317,采购共享中心,检索符合条件的询价单集合（category、deadline），返回主键与关键属性，供流程筛选与关联。
+procurement.rfq.validate,采购供应,询价单,校验,read,POST,/procurement/rfq/validate,否,是,procurement:read,-,477,采购共享中心,校验询价单是否满足采购供应域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+procurement.rfq.create,采购供应,询价单,创建,write,POST,/procurement/rfq/create,否,是,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,244,采购共享中心,发起询价单，校验必填项后落库，返回主键与初始状态。
+procurement.rfq.submit,采购供应,询价单,提交,write,POST,/procurement/rfq/submit,否,是,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,197,采购共享中心,提交询价单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.rfq.approve,采购供应,询价单,审批,approve,POST,/procurement/rfq/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,201,采购共享中心,对询价单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.rfq.update,采购供应,询价单,变更,write,POST,/procurement/rfq/update,否,否,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,185,采购共享中心,变更询价单的指定字段（category、deadline）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.rfq.cancel,采购供应,询价单,作废,write,POST,/procurement/rfq/cancel,否,是,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,128,采购共享中心,作废询价单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.rfq.archive,采购供应,询价单,归档,write,POST,/procurement/rfq/archive,否,否,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,329,采购共享中心,将询价单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.rfq.reconcile,采购供应,询价单,核对,read,POST,/procurement/rfq/reconcile,否,是,procurement:read,-,310,采购共享中心,核对询价单与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.rfq.calc,采购供应,询价单,试算,read,POST,/procurement/rfq/calc,否,是,procurement:read,-,213,采购共享中心,按规则与参数试算询价单相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.rfq.export,采购供应,询价单,导出,read,GET,/procurement/rfq/export,否,是,procurement:read,-,401,采购共享中心,导出询价单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.rfq.notify,采购供应,询价单,通知,write,POST,/procurement/rfq/notify,否,否,procurement:write,调用 procurement.rfq.cancel 或人工回滚并留痕,200,采购共享中心,就询价单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.receipt.detail,采购供应,收货单,详情,read,GET,/procurement/receipt/detail,否,是,procurement:read,-,259,采购共享中心,读取收货单的权威记录（含po_id、quantity），供跨系统比对与回填使用。
+procurement.receipt.query,采购供应,收货单,查询,read,GET,/procurement/receipt/query,否,是,procurement:read,-,190,采购共享中心,按条件分页查询采购供应域下的收货单，支持po_id、quantity过滤，返回列表与状态，用于取数与展示。
+procurement.receipt.validate,采购供应,收货单,校验,read,POST,/procurement/receipt/validate,否,是,procurement:read,-,286,采购共享中心,对收货单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+procurement.receipt.create,采购供应,收货单,创建,write,POST,/procurement/receipt/create,否,是,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,302,采购共享中心,创建一张收货单，写入po_id、quantity并登记幂等键，返回业务主键，供流程发起新事项。
+procurement.receipt.submit,采购供应,收货单,提交,write,POST,/procurement/receipt/submit,否,是,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,244,采购共享中心,提交收货单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.receipt.approve,采购供应,收货单,审批,approve,POST,/procurement/receipt/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,244,采购共享中心,对收货单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.receipt.update,采购供应,收货单,变更,write,POST,/procurement/receipt/update,否,否,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,301,采购共享中心,变更收货单的指定字段（po_id、quantity）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.receipt.cancel,采购供应,收货单,作废,write,POST,/procurement/receipt/cancel,否,是,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,198,采购共享中心,作废收货单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.receipt.archive,采购供应,收货单,归档,write,POST,/procurement/receipt/archive,否,否,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,278,采购共享中心,将收货单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.receipt.reconcile,采购供应,收货单,核对,read,POST,/procurement/receipt/reconcile,否,是,procurement:read,-,441,采购共享中心,核对收货单与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.receipt.calc,采购供应,收货单,试算,read,POST,/procurement/receipt/calc,否,是,procurement:read,-,152,采购共享中心,按规则与参数试算收货单相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.receipt.export,采购供应,收货单,导出,read,GET,/procurement/receipt/export,否,是,procurement:read,-,490,采购共享中心,导出收货单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.receipt.notify,采购供应,收货单,通知,write,POST,/procurement/receipt/notify,否,否,procurement:write,调用 procurement.receipt.cancel 或人工回滚并留痕,363,采购共享中心,就收货单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.acceptance.detail,采购供应,验收单,详情,read,GET,/procurement/acceptance/detail,否,是,procurement:read,-,361,采购共享中心,按acceptance_id获取验收单的完整详情，返回po_id、result及生效状态，用于流程中途补全上下文。
+procurement.acceptance.query,采购供应,验收单,查询,read,GET,/procurement/acceptance/query,否,是,procurement:read,-,377,采购共享中心,检索符合条件的验收单集合（po_id、result），返回主键与关键属性，供流程筛选与关联。
+procurement.acceptance.validate,采购供应,验收单,校验,read,POST,/procurement/acceptance/validate,否,是,procurement:read,-,350,采购共享中心,校验验收单是否满足采购供应域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+procurement.acceptance.create,采购供应,验收单,创建,write,POST,/procurement/acceptance/create,否,是,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,194,采购共享中心,发起验收单，校验必填项后落库，返回主键与初始状态。
+procurement.acceptance.submit,采购供应,验收单,提交,write,POST,/procurement/acceptance/submit,否,是,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,310,采购共享中心,提交验收单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.acceptance.approve,采购供应,验收单,审批,approve,POST,/procurement/acceptance/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,423,采购共享中心,对验收单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.acceptance.update,采购供应,验收单,变更,write,POST,/procurement/acceptance/update,否,否,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,226,采购共享中心,变更验收单的指定字段（po_id、result）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.acceptance.cancel,采购供应,验收单,作废,write,POST,/procurement/acceptance/cancel,否,是,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,377,采购共享中心,作废验收单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.acceptance.archive,采购供应,验收单,归档,write,POST,/procurement/acceptance/archive,否,否,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,231,采购共享中心,将验收单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.acceptance.reconcile,采购供应,验收单,核对,read,POST,/procurement/acceptance/reconcile,否,是,procurement:read,-,430,采购共享中心,核对验收单与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.acceptance.calc,采购供应,验收单,试算,read,POST,/procurement/acceptance/calc,否,是,procurement:read,-,326,采购共享中心,按规则与参数试算验收单相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.acceptance.export,采购供应,验收单,导出,read,GET,/procurement/acceptance/export,否,是,procurement:read,-,428,采购共享中心,导出验收单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.acceptance.notify,采购供应,验收单,通知,write,POST,/procurement/acceptance/notify,否,否,procurement:write,调用 procurement.acceptance.cancel 或人工回滚并留痕,386,采购共享中心,就验收单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.invoice_match.detail,采购供应,发票匹配,详情,read,GET,/procurement/invoice_match/detail,否,是,procurement:read,-,403,采购共享中心,读取发票匹配的权威记录（含po_id、invoice_no），供跨系统比对与回填使用。
+procurement.invoice_match.query,采购供应,发票匹配,查询,read,GET,/procurement/invoice_match/query,否,是,procurement:read,-,220,采购共享中心,按条件分页查询采购供应域下的发票匹配，支持po_id、invoice_no过滤，返回列表与状态，用于取数与展示。
+procurement.invoice_match.validate,采购供应,发票匹配,校验,read,POST,/procurement/invoice_match/validate,否,是,procurement:read,-,228,采购共享中心,对发票匹配做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+procurement.invoice_match.create,采购供应,发票匹配,创建,write,POST,/procurement/invoice_match/create,否,是,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,145,采购共享中心,创建一张发票匹配，写入po_id、invoice_no并登记幂等键，返回业务主键，供流程发起新事项。
+procurement.invoice_match.submit,采购供应,发票匹配,提交,write,POST,/procurement/invoice_match/submit,否,是,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,210,采购共享中心,提交发票匹配进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.invoice_match.approve,采购供应,发票匹配,审批,approve,POST,/procurement/invoice_match/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,394,采购共享中心,对发票匹配执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.invoice_match.update,采购供应,发票匹配,变更,write,POST,/procurement/invoice_match/update,否,否,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,283,采购共享中心,变更发票匹配的指定字段（po_id、invoice_no）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.invoice_match.cancel,采购供应,发票匹配,作废,write,POST,/procurement/invoice_match/cancel,否,是,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,271,采购共享中心,作废发票匹配并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.invoice_match.archive,采购供应,发票匹配,归档,write,POST,/procurement/invoice_match/archive,否,否,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,228,采购共享中心,将发票匹配连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.invoice_match.reconcile,采购供应,发票匹配,核对,read,POST,/procurement/invoice_match/reconcile,否,是,procurement:read,-,183,采购共享中心,核对发票匹配与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.invoice_match.calc,采购供应,发票匹配,试算,read,POST,/procurement/invoice_match/calc,否,是,procurement:read,-,439,采购共享中心,按规则与参数试算发票匹配相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.invoice_match.export,采购供应,发票匹配,导出,read,GET,/procurement/invoice_match/export,否,是,procurement:read,-,219,采购共享中心,导出发票匹配的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+procurement.invoice_match.notify,采购供应,发票匹配,通知,write,POST,/procurement/invoice_match/notify,否,否,procurement:write,调用 procurement.invoice_match.cancel 或人工回滚并留痕,135,采购共享中心,就发票匹配相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+procurement.payment_request.detail,采购供应,付款申请,详情,read,GET,/procurement/payment_request/detail,否,是,procurement:read,-,126,采购共享中心,按payment_id获取付款申请的完整详情，返回po_id、amount及生效状态，用于流程中途补全上下文。
+procurement.payment_request.query,采购供应,付款申请,查询,read,GET,/procurement/payment_request/query,否,是,procurement:read,-,439,采购共享中心,检索符合条件的付款申请集合（po_id、amount），返回主键与关键属性，供流程筛选与关联。
+procurement.payment_request.validate,采购供应,付款申请,校验,read,POST,/procurement/payment_request/validate,否,是,procurement:read,-,226,采购共享中心,校验付款申请是否满足采购供应域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+procurement.payment_request.create,采购供应,付款申请,创建,write,POST,/procurement/payment_request/create,否,是,procurement:write,调用 procurement.payment_request.cancel 或人工回滚并留痕,160,采购共享中心,发起付款申请，校验必填项后落库，返回主键与初始状态。
+procurement.payment_request.submit,采购供应,付款申请,提交,write,POST,/procurement/payment_request/submit,否,是,procurement:write,调用 procurement.payment_request.cancel 或人工回滚并留痕,240,采购共享中心,提交付款申请进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+procurement.payment_request.approve,采购供应,付款申请,审批,approve,POST,/procurement/payment_request/approve,是,否,procurement:write,审批不可自动回滚，需走人工复核与撤销流程,399,采购共享中心,对付款申请执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+procurement.payment_request.update,采购供应,付款申请,变更,write,POST,/procurement/payment_request/update,否,否,procurement:write,调用 procurement.payment_request.cancel 或人工回滚并留痕,163,采购共享中心,变更付款申请的指定字段（po_id、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+procurement.payment_request.cancel,采购供应,付款申请,作废,write,POST,/procurement/payment_request/cancel,否,是,procurement:write,调用 procurement.payment_request.cancel 或人工回滚并留痕,409,采购共享中心,作废付款申请并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+procurement.payment_request.archive,采购供应,付款申请,归档,write,POST,/procurement/payment_request/archive,否,否,procurement:write,调用 procurement.payment_request.cancel 或人工回滚并留痕,121,采购共享中心,将付款申请连同附件与审批记录归档，生成可追溯的档案号与证据链。
+procurement.payment_request.reconcile,采购供应,付款申请,核对,read,POST,/procurement/payment_request/reconcile,否,是,procurement:read,-,293,采购共享中心,核对付款申请与关联系统的数据一致性，返回差异明细与建议处理方式。
+procurement.payment_request.calc,采购供应,付款申请,试算,read,POST,/procurement/payment_request/calc,否,是,procurement:read,-,276,采购共享中心,按规则与参数试算付款申请相关金额或指标，返回结果与计算口径，不做任何写操作。
+procurement.payment_request.export,采购供应,付款申请,导出,read,GET,/procurement/payment_request/export,否,是,procurement:read,-,296,采购共享中心,导出付款申请的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.contract.detail,合同用印,合同,详情,read,GET,/contract/contract/detail,否,是,contract:read,-,266,法务合同组,按contract_id获取合同的完整详情，返回counterparty、amount、valid_to及生效状态，用于流程中途补全上下文。
+contract.contract.query,合同用印,合同,查询,read,GET,/contract/contract/query,否,是,contract:read,-,347,法务合同组,检索符合条件的合同集合（counterparty、amount、valid_to），返回主键与关键属性，供流程筛选与关联。
+contract.contract.validate,合同用印,合同,校验,read,POST,/contract/contract/validate,否,是,contract:read,-,215,法务合同组,校验合同是否满足合同用印域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+contract.contract.create,合同用印,合同,创建,write,POST,/contract/contract/create,否,是,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,243,法务合同组,发起合同，校验必填项后落库，返回主键与初始状态。
+contract.contract.submit,合同用印,合同,提交,write,POST,/contract/contract/submit,否,是,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,290,法务合同组,提交合同进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.contract.approve,合同用印,合同,审批,approve,POST,/contract/contract/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,224,法务合同组,对合同执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.contract.update,合同用印,合同,变更,write,POST,/contract/contract/update,否,否,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,443,法务合同组,变更合同的指定字段（counterparty、amount、valid_to）并记录变更原因与操作人，用于跨系统回填缺失信息。
+contract.contract.cancel,合同用印,合同,作废,write,POST,/contract/contract/cancel,否,是,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,322,法务合同组,作废合同并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.contract.archive,合同用印,合同,归档,write,POST,/contract/contract/archive,否,否,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,250,法务合同组,将合同连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.contract.reconcile,合同用印,合同,核对,read,POST,/contract/contract/reconcile,否,是,contract:read,-,151,法务合同组,核对合同与关联系统的数据一致性，返回差异明细与建议处理方式。
+contract.contract.calc,合同用印,合同,试算,read,POST,/contract/contract/calc,否,是,contract:read,-,495,法务合同组,按规则与参数试算合同相关金额或指标，返回结果与计算口径，不做任何写操作。
+contract.contract.export,合同用印,合同,导出,read,GET,/contract/contract/export,否,是,contract:read,-,394,法务合同组,导出合同的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.contract.notify,合同用印,合同,通知,write,POST,/contract/contract/notify,否,否,contract:write,调用 contract.contract.cancel 或人工回滚并留痕,310,法务合同组,就合同相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.clause.detail,合同用印,合同条款,详情,read,GET,/contract/clause/detail,否,是,contract:read,-,252,法务合同组,读取合同条款的权威记录（含contract_id、clause_type），供跨系统比对与回填使用。
+contract.clause.query,合同用印,合同条款,查询,read,GET,/contract/clause/query,否,是,contract:read,-,486,法务合同组,按条件分页查询合同用印域下的合同条款，支持contract_id、clause_type过滤，返回列表与状态，用于取数与展示。
+contract.clause.validate,合同用印,合同条款,校验,read,POST,/contract/clause/validate,否,是,contract:read,-,461,法务合同组,对合同条款做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+contract.clause.create,合同用印,合同条款,创建,write,POST,/contract/clause/create,否,是,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,167,法务合同组,创建一张合同条款，写入contract_id、clause_type并登记幂等键，返回业务主键，供流程发起新事项。
+contract.clause.submit,合同用印,合同条款,提交,write,POST,/contract/clause/submit,否,是,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,401,法务合同组,提交合同条款进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.clause.approve,合同用印,合同条款,审批,approve,POST,/contract/clause/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,374,法务合同组,对合同条款执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.clause.update,合同用印,合同条款,变更,write,POST,/contract/clause/update,否,否,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,215,法务合同组,变更合同条款的指定字段（contract_id、clause_type）并记录变更原因与操作人，用于跨系统回填缺失信息。
+contract.clause.cancel,合同用印,合同条款,作废,write,POST,/contract/clause/cancel,否,是,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,449,法务合同组,作废合同条款并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.clause.archive,合同用印,合同条款,归档,write,POST,/contract/clause/archive,否,否,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,383,法务合同组,将合同条款连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.clause.reconcile,合同用印,合同条款,核对,read,POST,/contract/clause/reconcile,否,是,contract:read,-,324,法务合同组,核对合同条款与关联系统的数据一致性，返回差异明细与建议处理方式。
+contract.clause.calc,合同用印,合同条款,试算,read,POST,/contract/clause/calc,否,是,contract:read,-,267,法务合同组,按规则与参数试算合同条款相关金额或指标，返回结果与计算口径，不做任何写操作。
+contract.clause.export,合同用印,合同条款,导出,read,GET,/contract/clause/export,否,是,contract:read,-,274,法务合同组,导出合同条款的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.clause.notify,合同用印,合同条款,通知,write,POST,/contract/clause/notify,否,否,contract:write,调用 contract.clause.cancel 或人工回滚并留痕,220,法务合同组,就合同条款相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.seal_request.detail,合同用印,用印申请,详情,read,GET,/contract/seal_request/detail,否,是,contract:read,-,306,法务合同组,按seal_id获取用印申请的完整详情，返回contract_id、seal_type及生效状态，用于流程中途补全上下文。
+contract.seal_request.query,合同用印,用印申请,查询,read,GET,/contract/seal_request/query,否,是,contract:read,-,178,法务合同组,检索符合条件的用印申请集合（contract_id、seal_type），返回主键与关键属性，供流程筛选与关联。
+contract.seal_request.validate,合同用印,用印申请,校验,read,POST,/contract/seal_request/validate,否,是,contract:read,-,373,法务合同组,校验用印申请是否满足合同用印域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+contract.seal_request.create,合同用印,用印申请,创建,write,POST,/contract/seal_request/create,否,是,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,397,法务合同组,发起用印申请，校验必填项后落库，返回主键与初始状态。
+contract.seal_request.submit,合同用印,用印申请,提交,write,POST,/contract/seal_request/submit,否,是,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,145,法务合同组,提交用印申请进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.seal_request.approve,合同用印,用印申请,审批,approve,POST,/contract/seal_request/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,328,法务合同组,对用印申请执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.seal_request.update,合同用印,用印申请,变更,write,POST,/contract/seal_request/update,否,否,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,291,法务合同组,变更用印申请的指定字段（contract_id、seal_type）并记录变更原因与操作人，用于跨系统回填缺失信息。
+contract.seal_request.cancel,合同用印,用印申请,作废,write,POST,/contract/seal_request/cancel,否,是,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,222,法务合同组,作废用印申请并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.seal_request.archive,合同用印,用印申请,归档,write,POST,/contract/seal_request/archive,否,否,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,80,法务合同组,将用印申请连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.seal_request.reconcile,合同用印,用印申请,核对,read,POST,/contract/seal_request/reconcile,否,是,contract:read,-,142,法务合同组,核对用印申请与关联系统的数据一致性，返回差异明细与建议处理方式。
+contract.seal_request.calc,合同用印,用印申请,试算,read,POST,/contract/seal_request/calc,否,是,contract:read,-,383,法务合同组,按规则与参数试算用印申请相关金额或指标，返回结果与计算口径，不做任何写操作。
+contract.seal_request.export,合同用印,用印申请,导出,read,GET,/contract/seal_request/export,否,是,contract:read,-,263,法务合同组,导出用印申请的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.seal_request.notify,合同用印,用印申请,通知,write,POST,/contract/seal_request/notify,否,否,contract:write,调用 contract.seal_request.cancel 或人工回滚并留痕,187,法务合同组,就用印申请相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.performance.detail,合同用印,履约记录,详情,read,GET,/contract/performance/detail,否,是,contract:read,-,340,法务合同组,读取履约记录的权威记录（含contract_id、milestone），供跨系统比对与回填使用。
+contract.performance.query,合同用印,履约记录,查询,read,GET,/contract/performance/query,否,是,contract:read,-,361,法务合同组,按条件分页查询合同用印域下的履约记录，支持contract_id、milestone过滤，返回列表与状态，用于取数与展示。
+contract.performance.validate,合同用印,履约记录,校验,read,POST,/contract/performance/validate,否,是,contract:read,-,167,法务合同组,对履约记录做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+contract.performance.create,合同用印,履约记录,创建,write,POST,/contract/performance/create,否,是,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,213,法务合同组,创建一张履约记录，写入contract_id、milestone并登记幂等键，返回业务主键，供流程发起新事项。
+contract.performance.submit,合同用印,履约记录,提交,write,POST,/contract/performance/submit,否,是,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,287,法务合同组,提交履约记录进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.performance.approve,合同用印,履约记录,审批,approve,POST,/contract/performance/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,272,法务合同组,对履约记录执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.performance.update,合同用印,履约记录,变更,write,POST,/contract/performance/update,否,否,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,95,法务合同组,变更履约记录的指定字段（contract_id、milestone）并记录变更原因与操作人，用于跨系统回填缺失信息。
+contract.performance.cancel,合同用印,履约记录,作废,write,POST,/contract/performance/cancel,否,是,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,453,法务合同组,作废履约记录并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.performance.archive,合同用印,履约记录,归档,write,POST,/contract/performance/archive,否,否,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,199,法务合同组,将履约记录连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.performance.reconcile,合同用印,履约记录,核对,read,POST,/contract/performance/reconcile,否,是,contract:read,-,385,法务合同组,核对履约记录与关联系统的数据一致性，返回差异明细与建议处理方式。
+contract.performance.calc,合同用印,履约记录,试算,read,POST,/contract/performance/calc,否,是,contract:read,-,220,法务合同组,按规则与参数试算履约记录相关金额或指标，返回结果与计算口径，不做任何写操作。
+contract.performance.export,合同用印,履约记录,导出,read,GET,/contract/performance/export,否,是,contract:read,-,407,法务合同组,导出履约记录的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.performance.notify,合同用印,履约记录,通知,write,POST,/contract/performance/notify,否,否,contract:write,调用 contract.performance.cancel 或人工回滚并留痕,89,法务合同组,就履约记录相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.change.detail,合同用印,合同变更,详情,read,GET,/contract/change/detail,否,是,contract:read,-,456,法务合同组,按change_id获取合同变更的完整详情，返回contract_id、delta_amount及生效状态，用于流程中途补全上下文。
+contract.change.query,合同用印,合同变更,查询,read,GET,/contract/change/query,否,是,contract:read,-,362,法务合同组,检索符合条件的合同变更集合（contract_id、delta_amount），返回主键与关键属性，供流程筛选与关联。
+contract.change.validate,合同用印,合同变更,校验,read,POST,/contract/change/validate,否,是,contract:read,-,300,法务合同组,校验合同变更是否满足合同用印域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+contract.change.create,合同用印,合同变更,创建,write,POST,/contract/change/create,否,是,contract:write,调用 contract.change.cancel 或人工回滚并留痕,371,法务合同组,发起合同变更，校验必填项后落库，返回主键与初始状态。
+contract.change.submit,合同用印,合同变更,提交,write,POST,/contract/change/submit,否,是,contract:write,调用 contract.change.cancel 或人工回滚并留痕,208,法务合同组,提交合同变更进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.change.approve,合同用印,合同变更,审批,approve,POST,/contract/change/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,266,法务合同组,对合同变更执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.change.update,合同用印,合同变更,变更,write,POST,/contract/change/update,否,否,contract:write,调用 contract.change.cancel 或人工回滚并留痕,446,法务合同组,变更合同变更的指定字段（contract_id、delta_amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+contract.change.cancel,合同用印,合同变更,作废,write,POST,/contract/change/cancel,否,是,contract:write,调用 contract.change.cancel 或人工回滚并留痕,252,法务合同组,作废合同变更并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.change.archive,合同用印,合同变更,归档,write,POST,/contract/change/archive,否,否,contract:write,调用 contract.change.cancel 或人工回滚并留痕,335,法务合同组,将合同变更连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.change.reconcile,合同用印,合同变更,核对,read,POST,/contract/change/reconcile,否,是,contract:read,-,289,法务合同组,核对合同变更与关联系统的数据一致性，返回差异明细与建议处理方式。
+contract.change.calc,合同用印,合同变更,试算,read,POST,/contract/change/calc,否,是,contract:read,-,167,法务合同组,按规则与参数试算合同变更相关金额或指标，返回结果与计算口径，不做任何写操作。
+contract.change.export,合同用印,合同变更,导出,read,GET,/contract/change/export,否,是,contract:read,-,237,法务合同组,导出合同变更的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+contract.change.notify,合同用印,合同变更,通知,write,POST,/contract/change/notify,否,否,contract:write,调用 contract.change.cancel 或人工回滚并留痕,235,法务合同组,就合同变更相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.renewal.query,合同用印,续签任务,查询,read,GET,/contract/renewal/query,否,是,contract:read,-,439,法务合同组,检索符合条件的续签任务集合（contract_id、new_valid_to），返回主键与关键属性，供流程筛选与关联。
+contract.renewal.detail,合同用印,续签任务,详情,read,GET,/contract/renewal/detail,否,是,contract:read,-,456,法务合同组,按renewal_id获取续签任务的完整详情，返回contract_id、new_valid_to及生效状态，用于流程中途补全上下文。
+contract.renewal.create,合同用印,续签任务,创建,write,POST,/contract/renewal/create,否,是,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,380,法务合同组,发起续签任务，校验必填项后落库，返回主键与初始状态。
+contract.renewal.approve,合同用印,续签任务,审批,approve,POST,/contract/renewal/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,463,法务合同组,对续签任务执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+contract.renewal.urge,合同用印,续签任务,催办,write,POST,/contract/renewal/urge,否,否,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,160,法务合同组,对续签任务的待办人发起催办，升级提醒级别并记录催办次数。
+contract.renewal.close,合同用印,续签任务,关闭,write,POST,/contract/renewal/close,否,否,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,419,法务合同组,关闭续签任务并结算其后续事项，返回关闭状态与需归档的材料清单。
+contract.renewal.cancel,合同用印,续签任务,作废,write,POST,/contract/renewal/cancel,否,是,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,197,法务合同组,作废续签任务并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+contract.renewal.notify,合同用印,续签任务,通知,write,POST,/contract/renewal/notify,否,否,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,284,法务合同组,就续签任务相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+contract.renewal.archive,合同用印,续签任务,归档,write,POST,/contract/renewal/archive,否,否,contract:write,调用 contract.renewal.cancel 或人工回滚并留痕,400,法务合同组,将续签任务连同附件与审批记录归档，生成可追溯的档案号与证据链。
+contract.archive.detail,合同用印,合同归档,详情,read,GET,/contract/archive/detail,否,是,contract:read,-,219,法务合同组,按archive_id获取合同归档的完整详情，返回contract_id、storage_no及生效状态，用于流程中途补全上下文。
+contract.archive.query,合同用印,合同归档,查询,read,GET,/contract/archive/query,否,是,contract:read,-,144,法务合同组,检索符合条件的合同归档集合（contract_id、storage_no），返回主键与关键属性，供流程筛选与关联。
+contract.archive.validate,合同用印,合同归档,校验,read,POST,/contract/archive/validate,否,是,contract:read,-,225,法务合同组,校验合同归档是否满足合同用印域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+contract.archive.create,合同用印,合同归档,创建,write,POST,/contract/archive/create,否,是,contract:write,调用 contract.archive.cancel 或人工回滚并留痕,415,法务合同组,发起合同归档，校验必填项后落库，返回主键与初始状态。
+contract.archive.submit,合同用印,合同归档,提交,write,POST,/contract/archive/submit,否,是,contract:write,调用 contract.archive.cancel 或人工回滚并留痕,343,法务合同组,提交合同归档进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+contract.archive.approve,合同用印,合同归档,审批,approve,POST,/contract/archive/approve,是,否,contract:write,审批不可自动回滚，需走人工复核与撤销流程,112,法务合同组,对合同归档执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.employee.detail,人力组织,员工,详情,read,GET,/hr/employee/detail,否,是,hr:read,-,240,人力资源共享,按员工号获取员工信息：姓名、部门、职级、组织与常用成本中心，用于差旅标准匹配与审批链解析。
+hr.employee.query,人力组织,员工,查询,read,GET,/hr/employee/query,否,是,hr:read,-,257,人力资源共享,检索符合条件的员工集合（name、dept_id、level），返回主键与关键属性，供流程筛选与关联。
+hr.employee.validate,人力组织,员工,校验,read,POST,/hr/employee/validate,否,是,hr:read,-,244,人力资源共享,校验员工是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.employee.sync,人力组织,员工,同步,write,POST,/hr/employee/sync,否,是,hr:write,调用 hr.employee.cancel 或人工回滚并留痕,158,人力资源共享,从权威源同步员工主数据，返回同步条数、冲突清单与版本号。
+hr.employee.update,人力组织,员工,变更,write,POST,/hr/employee/update,否,否,hr:write,调用 hr.employee.cancel 或人工回滚并留痕,406,人力资源共享,变更员工的指定字段（name、dept_id、level）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.employee.export,人力组织,员工,导出,read,GET,/hr/employee/export,否,是,hr:read,-,188,人力资源共享,导出员工的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.org_unit.detail,人力组织,组织单元,详情,read,GET,/hr/org_unit/detail,否,是,hr:read,-,260,人力资源共享,按org_id获取组织单元的完整详情，返回org_name、parent_id及生效状态，用于流程中途补全上下文。
+hr.org_unit.query,人力组织,组织单元,查询,read,GET,/hr/org_unit/query,否,是,hr:read,-,192,人力资源共享,检索符合条件的组织单元集合（org_name、parent_id），返回主键与关键属性，供流程筛选与关联。
+hr.org_unit.validate,人力组织,组织单元,校验,read,POST,/hr/org_unit/validate,否,是,hr:read,-,496,人力资源共享,校验组织单元是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.org_unit.sync,人力组织,组织单元,同步,write,POST,/hr/org_unit/sync,否,是,hr:write,调用 hr.org_unit.cancel 或人工回滚并留痕,86,人力资源共享,从权威源同步组织单元主数据，返回同步条数、冲突清单与版本号。
+hr.org_unit.update,人力组织,组织单元,变更,write,POST,/hr/org_unit/update,否,否,hr:write,调用 hr.org_unit.cancel 或人工回滚并留痕,469,人力资源共享,变更组织单元的指定字段（org_name、parent_id）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.org_unit.export,人力组织,组织单元,导出,read,GET,/hr/org_unit/export,否,是,hr:read,-,91,人力资源共享,导出组织单元的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.position.detail,人力组织,岗位,详情,read,GET,/hr/position/detail,否,是,hr:read,-,244,人力资源共享,按position_id获取岗位的完整详情，返回position_name、job_family及生效状态，用于流程中途补全上下文。
+hr.position.query,人力组织,岗位,查询,read,GET,/hr/position/query,否,是,hr:read,-,154,人力资源共享,检索符合条件的岗位集合（position_name、job_family），返回主键与关键属性，供流程筛选与关联。
+hr.position.validate,人力组织,岗位,校验,read,POST,/hr/position/validate,否,是,hr:read,-,234,人力资源共享,校验岗位是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.position.sync,人力组织,岗位,同步,write,POST,/hr/position/sync,否,是,hr:write,调用 hr.position.cancel 或人工回滚并留痕,415,人力资源共享,从权威源同步岗位主数据，返回同步条数、冲突清单与版本号。
+hr.position.update,人力组织,岗位,变更,write,POST,/hr/position/update,否,否,hr:write,调用 hr.position.cancel 或人工回滚并留痕,143,人力资源共享,变更岗位的指定字段（position_name、job_family）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.position.export,人力组织,岗位,导出,read,GET,/hr/position/export,否,是,hr:read,-,462,人力资源共享,导出岗位的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.headcount.detail,人力组织,编制,详情,read,GET,/hr/headcount/detail,否,是,hr:read,-,242,人力资源共享,按headcount_id获取编制的完整详情，返回org_id、approved、used及生效状态，用于流程中途补全上下文。
+hr.headcount.query,人力组织,编制,查询,read,GET,/hr/headcount/query,否,是,hr:read,-,430,人力资源共享,检索符合条件的编制集合（org_id、approved、used），返回主键与关键属性，供流程筛选与关联。
+hr.headcount.validate,人力组织,编制,校验,read,POST,/hr/headcount/validate,否,是,hr:read,-,452,人力资源共享,校验编制是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.headcount.sync,人力组织,编制,同步,write,POST,/hr/headcount/sync,否,是,hr:write,调用 hr.headcount.cancel 或人工回滚并留痕,469,人力资源共享,从权威源同步编制主数据，返回同步条数、冲突清单与版本号。
+hr.headcount.update,人力组织,编制,变更,write,POST,/hr/headcount/update,否,否,hr:write,调用 hr.headcount.cancel 或人工回滚并留痕,434,人力资源共享,变更编制的指定字段（org_id、approved、used）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.headcount.export,人力组织,编制,导出,read,GET,/hr/headcount/export,否,是,hr:read,-,106,人力资源共享,导出编制的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.movement.query,人力组织,入转调离,查询,read,GET,/hr/movement/query,否,是,hr:read,-,131,人力资源共享,按条件分页查询人力组织域下的入转调离，支持employee_id、movement_type过滤，返回列表与状态，用于取数与展示。
+hr.movement.detail,人力组织,入转调离,详情,read,GET,/hr/movement/detail,否,是,hr:read,-,499,人力资源共享,读取入转调离的权威记录（含employee_id、movement_type），供跨系统比对与回填使用。
+hr.movement.create,人力组织,入转调离,创建,write,POST,/hr/movement/create,否,是,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,409,人力资源共享,创建一张入转调离，写入employee_id、movement_type并登记幂等键，返回业务主键，供流程发起新事项。
+hr.movement.approve,人力组织,入转调离,审批,approve,POST,/hr/movement/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,220,人力资源共享,对入转调离执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.movement.urge,人力组织,入转调离,催办,write,POST,/hr/movement/urge,否,否,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,82,人力资源共享,对入转调离的待办人发起催办，升级提醒级别并记录催办次数。
+hr.movement.close,人力组织,入转调离,关闭,write,POST,/hr/movement/close,否,否,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,313,人力资源共享,关闭入转调离并结算其后续事项，返回关闭状态与需归档的材料清单。
+hr.movement.cancel,人力组织,入转调离,作废,write,POST,/hr/movement/cancel,否,是,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,214,人力资源共享,作废入转调离并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.movement.notify,人力组织,入转调离,通知,write,POST,/hr/movement/notify,否,否,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,206,人力资源共享,就入转调离相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+hr.movement.archive,人力组织,入转调离,归档,write,POST,/hr/movement/archive,否,否,hr:write,调用 hr.movement.cancel 或人工回滚并留痕,237,人力资源共享,将入转调离连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.attendance.detail,人力组织,考勤记录,详情,read,GET,/hr/attendance/detail,否,是,hr:read,-,317,人力资源共享,读取考勤记录的权威记录（含period、abnormal_count），供跨系统比对与回填使用。
+hr.attendance.query,人力组织,考勤记录,查询,read,GET,/hr/attendance/query,否,是,hr:read,-,308,人力资源共享,按条件分页查询人力组织域下的考勤记录，支持period、abnormal_count过滤，返回列表与状态，用于取数与展示。
+hr.attendance.validate,人力组织,考勤记录,校验,read,POST,/hr/attendance/validate,否,是,hr:read,-,499,人力资源共享,对考勤记录做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+hr.attendance.create,人力组织,考勤记录,创建,write,POST,/hr/attendance/create,否,是,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,332,人力资源共享,创建一张考勤记录，写入period、abnormal_count并登记幂等键，返回业务主键，供流程发起新事项。
+hr.attendance.submit,人力组织,考勤记录,提交,write,POST,/hr/attendance/submit,否,是,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,168,人力资源共享,提交考勤记录进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+hr.attendance.approve,人力组织,考勤记录,审批,approve,POST,/hr/attendance/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,258,人力资源共享,对考勤记录执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.attendance.update,人力组织,考勤记录,变更,write,POST,/hr/attendance/update,否,否,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,495,人力资源共享,变更考勤记录的指定字段（period、abnormal_count）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.attendance.cancel,人力组织,考勤记录,作废,write,POST,/hr/attendance/cancel,否,是,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,435,人力资源共享,作废考勤记录并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.attendance.archive,人力组织,考勤记录,归档,write,POST,/hr/attendance/archive,否,否,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,451,人力资源共享,将考勤记录连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.attendance.reconcile,人力组织,考勤记录,核对,read,POST,/hr/attendance/reconcile,否,是,hr:read,-,236,人力资源共享,核对考勤记录与关联系统的数据一致性，返回差异明细与建议处理方式。
+hr.attendance.calc,人力组织,考勤记录,试算,read,POST,/hr/attendance/calc,否,是,hr:read,-,147,人力资源共享,按规则与参数试算考勤记录相关金额或指标，返回结果与计算口径，不做任何写操作。
+hr.attendance.export,人力组织,考勤记录,导出,read,GET,/hr/attendance/export,否,是,hr:read,-,301,人力资源共享,导出考勤记录的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.attendance.notify,人力组织,考勤记录,通知,write,POST,/hr/attendance/notify,否,否,hr:write,调用 hr.attendance.cancel 或人工回滚并留痕,384,人力资源共享,就考勤记录相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+hr.leave.detail,人力组织,请假单,详情,read,GET,/hr/leave/detail,否,是,hr:read,-,389,人力资源共享,按leave_id获取请假单的完整详情，返回employee_id、leave_type、days及生效状态，用于流程中途补全上下文。
+hr.leave.query,人力组织,请假单,查询,read,GET,/hr/leave/query,否,是,hr:read,-,399,人力资源共享,检索符合条件的请假单集合（employee_id、leave_type、days），返回主键与关键属性，供流程筛选与关联。
+hr.leave.validate,人力组织,请假单,校验,read,POST,/hr/leave/validate,否,是,hr:read,-,318,人力资源共享,校验请假单是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.leave.create,人力组织,请假单,创建,write,POST,/hr/leave/create,否,是,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,166,人力资源共享,发起请假单，校验必填项后落库，返回主键与初始状态。
+hr.leave.submit,人力组织,请假单,提交,write,POST,/hr/leave/submit,否,是,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,437,人力资源共享,提交请假单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+hr.leave.approve,人力组织,请假单,审批,approve,POST,/hr/leave/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,137,人力资源共享,对请假单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.leave.update,人力组织,请假单,变更,write,POST,/hr/leave/update,否,否,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,309,人力资源共享,变更请假单的指定字段（employee_id、leave_type、days）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.leave.cancel,人力组织,请假单,作废,write,POST,/hr/leave/cancel,否,是,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,262,人力资源共享,作废请假单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.leave.archive,人力组织,请假单,归档,write,POST,/hr/leave/archive,否,否,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,374,人力资源共享,将请假单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.leave.reconcile,人力组织,请假单,核对,read,POST,/hr/leave/reconcile,否,是,hr:read,-,176,人力资源共享,核对请假单与关联系统的数据一致性，返回差异明细与建议处理方式。
+hr.leave.calc,人力组织,请假单,试算,read,POST,/hr/leave/calc,否,是,hr:read,-,276,人力资源共享,按规则与参数试算请假单相关金额或指标，返回结果与计算口径，不做任何写操作。
+hr.leave.export,人力组织,请假单,导出,read,GET,/hr/leave/export,否,是,hr:read,-,297,人力资源共享,导出请假单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.leave.notify,人力组织,请假单,通知,write,POST,/hr/leave/notify,否,否,hr:write,调用 hr.leave.cancel 或人工回滚并留痕,282,人力资源共享,就请假单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+hr.performance.detail,人力组织,绩效评估,详情,read,GET,/hr/performance/detail,否,是,hr:read,-,401,人力资源共享,读取绩效评估的权威记录（含employee_id、cycle、rating），供跨系统比对与回填使用。
+hr.performance.query,人力组织,绩效评估,查询,read,GET,/hr/performance/query,否,是,hr:read,-,406,人力资源共享,按条件分页查询人力组织域下的绩效评估，支持employee_id、cycle、rating过滤，返回列表与状态，用于取数与展示。
+hr.performance.validate,人力组织,绩效评估,校验,read,POST,/hr/performance/validate,否,是,hr:read,-,139,人力资源共享,对绩效评估做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+hr.performance.create,人力组织,绩效评估,创建,write,POST,/hr/performance/create,否,是,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,495,人力资源共享,创建一张绩效评估，写入employee_id、cycle、rating并登记幂等键，返回业务主键，供流程发起新事项。
+hr.performance.submit,人力组织,绩效评估,提交,write,POST,/hr/performance/submit,否,是,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,223,人力资源共享,提交绩效评估进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+hr.performance.approve,人力组织,绩效评估,审批,approve,POST,/hr/performance/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,301,人力资源共享,对绩效评估执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.performance.update,人力组织,绩效评估,变更,write,POST,/hr/performance/update,否,否,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,262,人力资源共享,变更绩效评估的指定字段（employee_id、cycle、rating）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.performance.cancel,人力组织,绩效评估,作废,write,POST,/hr/performance/cancel,否,是,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,287,人力资源共享,作废绩效评估并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.performance.archive,人力组织,绩效评估,归档,write,POST,/hr/performance/archive,否,否,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,357,人力资源共享,将绩效评估连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.performance.reconcile,人力组织,绩效评估,核对,read,POST,/hr/performance/reconcile,否,是,hr:read,-,300,人力资源共享,核对绩效评估与关联系统的数据一致性，返回差异明细与建议处理方式。
+hr.performance.calc,人力组织,绩效评估,试算,read,POST,/hr/performance/calc,否,是,hr:read,-,439,人力资源共享,按规则与参数试算绩效评估相关金额或指标，返回结果与计算口径，不做任何写操作。
+hr.performance.export,人力组织,绩效评估,导出,read,GET,/hr/performance/export,否,是,hr:read,-,447,人力资源共享,导出绩效评估的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.performance.notify,人力组织,绩效评估,通知,write,POST,/hr/performance/notify,否,否,hr:write,调用 hr.performance.cancel 或人工回滚并留痕,104,人力资源共享,就绩效评估相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+hr.training.detail,人力组织,培训记录,详情,read,GET,/hr/training/detail,否,是,hr:read,-,111,人力资源共享,按training_id获取培训记录的完整详情，返回employee_id、course及生效状态，用于流程中途补全上下文。
+hr.training.query,人力组织,培训记录,查询,read,GET,/hr/training/query,否,是,hr:read,-,223,人力资源共享,检索符合条件的培训记录集合（employee_id、course），返回主键与关键属性，供流程筛选与关联。
+hr.training.validate,人力组织,培训记录,校验,read,POST,/hr/training/validate,否,是,hr:read,-,471,人力资源共享,校验培训记录是否满足人力组织域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+hr.training.create,人力组织,培训记录,创建,write,POST,/hr/training/create,否,是,hr:write,调用 hr.training.cancel 或人工回滚并留痕,119,人力资源共享,发起培训记录，校验必填项后落库，返回主键与初始状态。
+hr.training.submit,人力组织,培训记录,提交,write,POST,/hr/training/submit,否,是,hr:write,调用 hr.training.cancel 或人工回滚并留痕,405,人力资源共享,提交培训记录进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+hr.training.approve,人力组织,培训记录,审批,approve,POST,/hr/training/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,414,人力资源共享,对培训记录执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.training.update,人力组织,培训记录,变更,write,POST,/hr/training/update,否,否,hr:write,调用 hr.training.cancel 或人工回滚并留痕,264,人力资源共享,变更培训记录的指定字段（employee_id、course）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.training.cancel,人力组织,培训记录,作废,write,POST,/hr/training/cancel,否,是,hr:write,调用 hr.training.cancel 或人工回滚并留痕,432,人力资源共享,作废培训记录并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.training.archive,人力组织,培训记录,归档,write,POST,/hr/training/archive,否,否,hr:write,调用 hr.training.cancel 或人工回滚并留痕,495,人力资源共享,将培训记录连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.training.reconcile,人力组织,培训记录,核对,read,POST,/hr/training/reconcile,否,是,hr:read,-,98,人力资源共享,核对培训记录与关联系统的数据一致性，返回差异明细与建议处理方式。
+hr.training.calc,人力组织,培训记录,试算,read,POST,/hr/training/calc,否,是,hr:read,-,294,人力资源共享,按规则与参数试算培训记录相关金额或指标，返回结果与计算口径，不做任何写操作。
+hr.training.export,人力组织,培训记录,导出,read,GET,/hr/training/export,否,是,hr:read,-,414,人力资源共享,导出培训记录的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+hr.training.notify,人力组织,培训记录,通知,write,POST,/hr/training/notify,否,否,hr:write,调用 hr.training.cancel 或人工回滚并留痕,358,人力资源共享,就培训记录相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+hr.requisition.detail,人力组织,招聘需求,详情,read,GET,/hr/requisition/detail,否,是,hr:read,-,420,人力资源共享,读取招聘需求的权威记录（含org_id、position_id），供跨系统比对与回填使用。
+hr.requisition.query,人力组织,招聘需求,查询,read,GET,/hr/requisition/query,否,是,hr:read,-,339,人力资源共享,按条件分页查询人力组织域下的招聘需求，支持org_id、position_id过滤，返回列表与状态，用于取数与展示。
+hr.requisition.validate,人力组织,招聘需求,校验,read,POST,/hr/requisition/validate,否,是,hr:read,-,449,人力资源共享,对招聘需求做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+hr.requisition.create,人力组织,招聘需求,创建,write,POST,/hr/requisition/create,否,是,hr:write,调用 hr.requisition.cancel 或人工回滚并留痕,484,人力资源共享,创建一张招聘需求，写入org_id、position_id并登记幂等键，返回业务主键，供流程发起新事项。
+hr.requisition.submit,人力组织,招聘需求,提交,write,POST,/hr/requisition/submit,否,是,hr:write,调用 hr.requisition.cancel 或人工回滚并留痕,423,人力资源共享,提交招聘需求进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+hr.requisition.approve,人力组织,招聘需求,审批,approve,POST,/hr/requisition/approve,是,否,hr:write,审批不可自动回滚，需走人工复核与撤销流程,414,人力资源共享,对招聘需求执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+hr.requisition.update,人力组织,招聘需求,变更,write,POST,/hr/requisition/update,否,否,hr:write,调用 hr.requisition.cancel 或人工回滚并留痕,147,人力资源共享,变更招聘需求的指定字段（org_id、position_id）并记录变更原因与操作人，用于跨系统回填缺失信息。
+hr.requisition.cancel,人力组织,招聘需求,作废,write,POST,/hr/requisition/cancel,否,是,hr:write,调用 hr.requisition.cancel 或人工回滚并留痕,227,人力资源共享,作废招聘需求并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+hr.requisition.archive,人力组织,招聘需求,归档,write,POST,/hr/requisition/archive,否,否,hr:write,调用 hr.requisition.cancel 或人工回滚并留痕,312,人力资源共享,将招聘需求连同附件与审批记录归档，生成可追溯的档案号与证据链。
+hr.requisition.reconcile,人力组织,招聘需求,核对,read,POST,/hr/requisition/reconcile,否,是,hr:read,-,86,人力资源共享,核对招聘需求与关联系统的数据一致性，返回差异明细与建议处理方式。
+hr.requisition.calc,人力组织,招聘需求,试算,read,POST,/hr/requisition/calc,否,是,hr:read,-,249,人力资源共享,按规则与参数试算招聘需求相关金额或指标，返回结果与计算口径，不做任何写操作。
+payroll.payslip.detail,薪酬发放,工资单,详情,read,GET,/payroll/payslip/detail,否,是,payroll:read,-,250,薪酬福利组,按payslip_id获取工资单的完整详情，返回employee_id、period、net_pay及生效状态，用于流程中途补全上下文。
+payroll.payslip.query,薪酬发放,工资单,查询,read,GET,/payroll/payslip/query,否,是,payroll:read,-,98,薪酬福利组,检索符合条件的工资单集合（employee_id、period、net_pay），返回主键与关键属性，供流程筛选与关联。
+payroll.payslip.validate,薪酬发放,工资单,校验,read,POST,/payroll/payslip/validate,否,是,payroll:read,-,389,薪酬福利组,校验工资单是否满足薪酬发放域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+payroll.payslip.create,薪酬发放,工资单,创建,write,POST,/payroll/payslip/create,否,是,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,162,薪酬福利组,发起工资单，校验必填项后落库，返回主键与初始状态。
+payroll.payslip.submit,薪酬发放,工资单,提交,write,POST,/payroll/payslip/submit,否,是,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,293,薪酬福利组,提交工资单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+payroll.payslip.approve,薪酬发放,工资单,审批,approve,POST,/payroll/payslip/approve,是,否,payroll:write,审批不可自动回滚，需走人工复核与撤销流程,312,薪酬福利组,对工资单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+payroll.payslip.update,薪酬发放,工资单,变更,write,POST,/payroll/payslip/update,否,否,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,375,薪酬福利组,变更工资单的指定字段（employee_id、period、net_pay）并记录变更原因与操作人，用于跨系统回填缺失信息。
+payroll.payslip.cancel,薪酬发放,工资单,作废,write,POST,/payroll/payslip/cancel,否,是,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,277,薪酬福利组,作废工资单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+payroll.payslip.archive,薪酬发放,工资单,归档,write,POST,/payroll/payslip/archive,否,否,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,151,薪酬福利组,将工资单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+payroll.payslip.reconcile,薪酬发放,工资单,核对,read,POST,/payroll/payslip/reconcile,否,是,payroll:read,-,394,薪酬福利组,核对工资单与关联系统的数据一致性，返回差异明细与建议处理方式。
+payroll.payslip.calc,薪酬发放,工资单,试算,read,POST,/payroll/payslip/calc,否,是,payroll:read,-,194,薪酬福利组,按规则与参数试算工资单相关金额或指标，返回结果与计算口径，不做任何写操作。
+payroll.payslip.export,薪酬发放,工资单,导出,read,GET,/payroll/payslip/export,否,是,payroll:read,-,167,薪酬福利组,导出工资单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+payroll.payslip.notify,薪酬发放,工资单,通知,write,POST,/payroll/payslip/notify,否,否,payroll:write,调用 payroll.payslip.cancel 或人工回滚并留痕,130,薪酬福利组,就工资单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+payroll.tax.detail,薪酬发放,个税申报,详情,read,GET,/payroll/tax/detail,否,是,payroll:read,-,376,薪酬福利组,读取个税申报的权威记录（含period、tax_amount），供跨系统比对与回填使用。
+payroll.tax.query,薪酬发放,个税申报,查询,read,GET,/payroll/tax/query,否,是,payroll:read,-,184,薪酬福利组,按条件分页查询薪酬发放域下的个税申报，支持period、tax_amount过滤，返回列表与状态，用于取数与展示。
+payroll.tax.validate,薪酬发放,个税申报,校验,read,POST,/payroll/tax/validate,否,是,payroll:read,-,170,薪酬福利组,对个税申报做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+payroll.tax.create,薪酬发放,个税申报,创建,write,POST,/payroll/tax/create,否,是,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,413,薪酬福利组,创建一张个税申报，写入period、tax_amount并登记幂等键，返回业务主键，供流程发起新事项。
+payroll.tax.submit,薪酬发放,个税申报,提交,write,POST,/payroll/tax/submit,否,是,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,314,薪酬福利组,提交个税申报进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+payroll.tax.approve,薪酬发放,个税申报,审批,approve,POST,/payroll/tax/approve,是,否,payroll:write,审批不可自动回滚，需走人工复核与撤销流程,394,薪酬福利组,对个税申报执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+payroll.tax.update,薪酬发放,个税申报,变更,write,POST,/payroll/tax/update,否,否,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,392,薪酬福利组,变更个税申报的指定字段（period、tax_amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+payroll.tax.cancel,薪酬发放,个税申报,作废,write,POST,/payroll/tax/cancel,否,是,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,332,薪酬福利组,作废个税申报并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+payroll.tax.archive,薪酬发放,个税申报,归档,write,POST,/payroll/tax/archive,否,否,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,336,薪酬福利组,将个税申报连同附件与审批记录归档，生成可追溯的档案号与证据链。
+payroll.tax.reconcile,薪酬发放,个税申报,核对,read,POST,/payroll/tax/reconcile,否,是,payroll:read,-,273,薪酬福利组,核对个税申报与关联系统的数据一致性，返回差异明细与建议处理方式。
+payroll.tax.calc,薪酬发放,个税申报,试算,read,POST,/payroll/tax/calc,否,是,payroll:read,-,267,薪酬福利组,按规则与参数试算个税申报相关金额或指标，返回结果与计算口径，不做任何写操作。
+payroll.tax.export,薪酬发放,个税申报,导出,read,GET,/payroll/tax/export,否,是,payroll:read,-,397,薪酬福利组,导出个税申报的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+payroll.tax.notify,薪酬发放,个税申报,通知,write,POST,/payroll/tax/notify,否,否,payroll:write,调用 payroll.tax.cancel 或人工回滚并留痕,273,薪酬福利组,就个税申报相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+payroll.contribution.detail,薪酬发放,社保公积金,详情,read,GET,/payroll/contribution/detail,否,是,payroll:read,-,332,薪酬福利组,按contribution_id获取社保公积金的完整详情，返回period、amount及生效状态，用于流程中途补全上下文。
+payroll.contribution.query,薪酬发放,社保公积金,查询,read,GET,/payroll/contribution/query,否,是,payroll:read,-,80,薪酬福利组,检索符合条件的社保公积金集合（period、amount），返回主键与关键属性，供流程筛选与关联。
+payroll.contribution.validate,薪酬发放,社保公积金,校验,read,POST,/payroll/contribution/validate,否,是,payroll:read,-,387,薪酬福利组,校验社保公积金是否满足薪酬发放域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+payroll.contribution.create,薪酬发放,社保公积金,创建,write,POST,/payroll/contribution/create,否,是,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,272,薪酬福利组,发起社保公积金，校验必填项后落库，返回主键与初始状态。
+payroll.contribution.submit,薪酬发放,社保公积金,提交,write,POST,/payroll/contribution/submit,否,是,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,414,薪酬福利组,提交社保公积金进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+payroll.contribution.approve,薪酬发放,社保公积金,审批,approve,POST,/payroll/contribution/approve,是,否,payroll:write,审批不可自动回滚，需走人工复核与撤销流程,451,薪酬福利组,对社保公积金执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+payroll.contribution.update,薪酬发放,社保公积金,变更,write,POST,/payroll/contribution/update,否,否,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,239,薪酬福利组,变更社保公积金的指定字段（period、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+payroll.contribution.cancel,薪酬发放,社保公积金,作废,write,POST,/payroll/contribution/cancel,否,是,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,184,薪酬福利组,作废社保公积金并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+payroll.contribution.archive,薪酬发放,社保公积金,归档,write,POST,/payroll/contribution/archive,否,否,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,276,薪酬福利组,将社保公积金连同附件与审批记录归档，生成可追溯的档案号与证据链。
+payroll.contribution.reconcile,薪酬发放,社保公积金,核对,read,POST,/payroll/contribution/reconcile,否,是,payroll:read,-,111,薪酬福利组,核对社保公积金与关联系统的数据一致性，返回差异明细与建议处理方式。
+payroll.contribution.calc,薪酬发放,社保公积金,试算,read,POST,/payroll/contribution/calc,否,是,payroll:read,-,478,薪酬福利组,按规则与参数试算社保公积金相关金额或指标，返回结果与计算口径，不做任何写操作。
+payroll.contribution.export,薪酬发放,社保公积金,导出,read,GET,/payroll/contribution/export,否,是,payroll:read,-,372,薪酬福利组,导出社保公积金的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+payroll.contribution.notify,薪酬发放,社保公积金,通知,write,POST,/payroll/contribution/notify,否,否,payroll:write,调用 payroll.contribution.cancel 或人工回滚并留痕,347,薪酬福利组,就社保公积金相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+payroll.bonus.detail,薪酬发放,奖金方案,详情,read,GET,/payroll/bonus/detail,否,是,payroll:read,-,168,薪酬福利组,读取奖金方案的权威记录（含org_id、period），供跨系统比对与回填使用。
+payroll.bonus.query,薪酬发放,奖金方案,查询,read,GET,/payroll/bonus/query,否,是,payroll:read,-,391,薪酬福利组,按条件分页查询薪酬发放域下的奖金方案，支持org_id、period过滤，返回列表与状态，用于取数与展示。
+payroll.bonus.validate,薪酬发放,奖金方案,校验,read,POST,/payroll/bonus/validate,否,是,payroll:read,-,334,薪酬福利组,对奖金方案做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+payroll.bonus.create,薪酬发放,奖金方案,创建,write,POST,/payroll/bonus/create,否,是,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,451,薪酬福利组,创建一张奖金方案，写入org_id、period并登记幂等键，返回业务主键，供流程发起新事项。
+payroll.bonus.submit,薪酬发放,奖金方案,提交,write,POST,/payroll/bonus/submit,否,是,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,100,薪酬福利组,提交奖金方案进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+payroll.bonus.approve,薪酬发放,奖金方案,审批,approve,POST,/payroll/bonus/approve,是,否,payroll:write,审批不可自动回滚，需走人工复核与撤销流程,344,薪酬福利组,对奖金方案执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+payroll.bonus.update,薪酬发放,奖金方案,变更,write,POST,/payroll/bonus/update,否,否,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,118,薪酬福利组,变更奖金方案的指定字段（org_id、period）并记录变更原因与操作人，用于跨系统回填缺失信息。
+payroll.bonus.cancel,薪酬发放,奖金方案,作废,write,POST,/payroll/bonus/cancel,否,是,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,356,薪酬福利组,作废奖金方案并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+payroll.bonus.archive,薪酬发放,奖金方案,归档,write,POST,/payroll/bonus/archive,否,否,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,275,薪酬福利组,将奖金方案连同附件与审批记录归档，生成可追溯的档案号与证据链。
+payroll.bonus.reconcile,薪酬发放,奖金方案,核对,read,POST,/payroll/bonus/reconcile,否,是,payroll:read,-,208,薪酬福利组,核对奖金方案与关联系统的数据一致性，返回差异明细与建议处理方式。
+payroll.bonus.calc,薪酬发放,奖金方案,试算,read,POST,/payroll/bonus/calc,否,是,payroll:read,-,122,薪酬福利组,按规则与参数试算奖金方案相关金额或指标，返回结果与计算口径，不做任何写操作。
+payroll.bonus.export,薪酬发放,奖金方案,导出,read,GET,/payroll/bonus/export,否,是,payroll:read,-,396,薪酬福利组,导出奖金方案的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+payroll.bonus.notify,薪酬发放,奖金方案,通知,write,POST,/payroll/bonus/notify,否,否,payroll:write,调用 payroll.bonus.cancel 或人工回滚并留痕,141,薪酬福利组,就奖金方案相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+payroll.disbursement.query,薪酬发放,薪酬发放,查询,read,GET,/payroll/disbursement/query,否,是,payroll:read,-,488,薪酬福利组,按条件分页查询薪酬发放域下的薪酬发放，支持period、total_amount过滤，返回列表与状态，用于取数与展示。
+payroll.disbursement.detail,薪酬发放,薪酬发放,详情,read,GET,/payroll/disbursement/detail,否,是,payroll:read,-,491,薪酬福利组,读取薪酬发放的权威记录（含period、total_amount），供跨系统比对与回填使用。
+payroll.disbursement.create,薪酬发放,薪酬发放,创建,write,POST,/payroll/disbursement/create,否,是,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,101,薪酬福利组,创建一张薪酬发放，写入period、total_amount并登记幂等键，返回业务主键，供流程发起新事项。
+payroll.disbursement.approve,薪酬发放,薪酬发放,审批,approve,POST,/payroll/disbursement/approve,是,否,payroll:write,审批不可自动回滚，需走人工复核与撤销流程,487,薪酬福利组,对薪酬发放执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+payroll.disbursement.urge,薪酬发放,薪酬发放,催办,write,POST,/payroll/disbursement/urge,否,否,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,385,薪酬福利组,对薪酬发放的待办人发起催办，升级提醒级别并记录催办次数。
+payroll.disbursement.close,薪酬发放,薪酬发放,关闭,write,POST,/payroll/disbursement/close,否,否,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,416,薪酬福利组,关闭薪酬发放并结算其后续事项，返回关闭状态与需归档的材料清单。
+payroll.disbursement.cancel,薪酬发放,薪酬发放,作废,write,POST,/payroll/disbursement/cancel,否,是,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,408,薪酬福利组,作废薪酬发放并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+payroll.disbursement.notify,薪酬发放,薪酬发放,通知,write,POST,/payroll/disbursement/notify,否,否,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,471,薪酬福利组,就薪酬发放相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+payroll.disbursement.archive,薪酬发放,薪酬发放,归档,write,POST,/payroll/disbursement/archive,否,否,payroll:write,调用 payroll.disbursement.cancel 或人工回滚并留痕,144,薪酬福利组,将薪酬发放连同附件与审批记录归档，生成可追溯的档案号与证据链。
+payroll.bank_file.detail,薪酬发放,银行代发文件,详情,read,GET,/payroll/bank_file/detail,否,是,payroll:read,-,466,薪酬福利组,读取银行代发文件的权威记录（含period、bank），供跨系统比对与回填使用。
+payroll.bank_file.query,薪酬发放,银行代发文件,查询,read,GET,/payroll/bank_file/query,否,是,payroll:read,-,165,薪酬福利组,按条件分页查询薪酬发放域下的银行代发文件，支持period、bank过滤，返回列表与状态，用于取数与展示。
+payroll.bank_file.validate,薪酬发放,银行代发文件,校验,read,POST,/payroll/bank_file/validate,否,是,payroll:read,-,241,薪酬福利组,对银行代发文件做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+payroll.bank_file.create,薪酬发放,银行代发文件,创建,write,POST,/payroll/bank_file/create,否,是,payroll:write,调用 payroll.bank_file.cancel 或人工回滚并留痕,256,薪酬福利组,创建一张银行代发文件，写入period、bank并登记幂等键，返回业务主键，供流程发起新事项。
+payroll.bank_file.submit,薪酬发放,银行代发文件,提交,write,POST,/payroll/bank_file/submit,否,是,payroll:write,调用 payroll.bank_file.cancel 或人工回滚并留痕,417,薪酬福利组,提交银行代发文件进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.project.detail,项目交付,项目,详情,read,GET,/project/project/detail,否,是,project:read,-,82,项目管理办公室,按project_id获取项目的完整详情，返回project_name、manager、status及生效状态，用于流程中途补全上下文。
+project.project.query,项目交付,项目,查询,read,GET,/project/project/query,否,是,project:read,-,389,项目管理办公室,检索符合条件的项目集合（project_name、manager、status），返回主键与关键属性，供流程筛选与关联。
+project.project.validate,项目交付,项目,校验,read,POST,/project/project/validate,否,是,project:read,-,188,项目管理办公室,校验项目是否满足项目交付域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+project.project.sync,项目交付,项目,同步,write,POST,/project/project/sync,否,是,project:write,调用 project.project.cancel 或人工回滚并留痕,99,项目管理办公室,从权威源同步项目主数据，返回同步条数、冲突清单与版本号。
+project.project.update,项目交付,项目,变更,write,POST,/project/project/update,否,否,project:write,调用 project.project.cancel 或人工回滚并留痕,232,项目管理办公室,变更项目的指定字段（project_name、manager、status）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.project.export,项目交付,项目,导出,read,GET,/project/project/export,否,是,project:read,-,275,项目管理办公室,导出项目的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.wbs.detail,项目交付,工作分解,详情,read,GET,/project/wbs/detail,否,是,project:read,-,249,项目管理办公室,按wbs_id获取工作分解的完整详情，返回project_id、level及生效状态，用于流程中途补全上下文。
+project.wbs.query,项目交付,工作分解,查询,read,GET,/project/wbs/query,否,是,project:read,-,253,项目管理办公室,检索符合条件的工作分解集合（project_id、level），返回主键与关键属性，供流程筛选与关联。
+project.wbs.validate,项目交付,工作分解,校验,read,POST,/project/wbs/validate,否,是,project:read,-,172,项目管理办公室,校验工作分解是否满足项目交付域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+project.wbs.sync,项目交付,工作分解,同步,write,POST,/project/wbs/sync,否,是,project:write,调用 project.wbs.cancel 或人工回滚并留痕,365,项目管理办公室,从权威源同步工作分解主数据，返回同步条数、冲突清单与版本号。
+project.wbs.update,项目交付,工作分解,变更,write,POST,/project/wbs/update,否,否,project:write,调用 project.wbs.cancel 或人工回滚并留痕,404,项目管理办公室,变更工作分解的指定字段（project_id、level）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.wbs.export,项目交付,工作分解,导出,read,GET,/project/wbs/export,否,是,project:read,-,106,项目管理办公室,导出工作分解的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.milestone.detail,项目交付,里程碑,详情,read,GET,/project/milestone/detail,否,是,project:read,-,343,项目管理办公室,按milestone_id获取里程碑的完整详情，返回project_id、due_date及生效状态，用于流程中途补全上下文。
+project.milestone.query,项目交付,里程碑,查询,read,GET,/project/milestone/query,否,是,project:read,-,180,项目管理办公室,检索符合条件的里程碑集合（project_id、due_date），返回主键与关键属性，供流程筛选与关联。
+project.milestone.validate,项目交付,里程碑,校验,read,POST,/project/milestone/validate,否,是,project:read,-,173,项目管理办公室,校验里程碑是否满足项目交付域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+project.milestone.create,项目交付,里程碑,创建,write,POST,/project/milestone/create,否,是,project:write,调用 project.milestone.cancel 或人工回滚并留痕,474,项目管理办公室,发起里程碑，校验必填项后落库，返回主键与初始状态。
+project.milestone.submit,项目交付,里程碑,提交,write,POST,/project/milestone/submit,否,是,project:write,调用 project.milestone.cancel 或人工回滚并留痕,174,项目管理办公室,提交里程碑进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.milestone.approve,项目交付,里程碑,审批,approve,POST,/project/milestone/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,209,项目管理办公室,对里程碑执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.milestone.update,项目交付,里程碑,变更,write,POST,/project/milestone/update,否,否,project:write,调用 project.milestone.cancel 或人工回滚并留痕,486,项目管理办公室,变更里程碑的指定字段（project_id、due_date）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.milestone.cancel,项目交付,里程碑,作废,write,POST,/project/milestone/cancel,否,是,project:write,调用 project.milestone.cancel 或人工回滚并留痕,313,项目管理办公室,作废里程碑并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.milestone.archive,项目交付,里程碑,归档,write,POST,/project/milestone/archive,否,否,project:write,调用 project.milestone.cancel 或人工回滚并留痕,291,项目管理办公室,将里程碑连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.milestone.reconcile,项目交付,里程碑,核对,read,POST,/project/milestone/reconcile,否,是,project:read,-,448,项目管理办公室,核对里程碑与关联系统的数据一致性，返回差异明细与建议处理方式。
+project.milestone.calc,项目交付,里程碑,试算,read,POST,/project/milestone/calc,否,是,project:read,-,165,项目管理办公室,按规则与参数试算里程碑相关金额或指标，返回结果与计算口径，不做任何写操作。
+project.milestone.export,项目交付,里程碑,导出,read,GET,/project/milestone/export,否,是,project:read,-,421,项目管理办公室,导出里程碑的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.milestone.notify,项目交付,里程碑,通知,write,POST,/project/milestone/notify,否,否,project:write,调用 project.milestone.cancel 或人工回滚并留痕,391,项目管理办公室,就里程碑相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.timesheet.detail,项目交付,工时单,详情,read,GET,/project/timesheet/detail,否,是,project:read,-,481,项目管理办公室,读取工时单的权威记录（含employee_id、project_id、hours），供跨系统比对与回填使用。
+project.timesheet.query,项目交付,工时单,查询,read,GET,/project/timesheet/query,否,是,project:read,-,167,项目管理办公室,按条件分页查询项目交付域下的工时单，支持employee_id、project_id、hours过滤，返回列表与状态，用于取数与展示。
+project.timesheet.validate,项目交付,工时单,校验,read,POST,/project/timesheet/validate,否,是,project:read,-,433,项目管理办公室,对工时单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+project.timesheet.create,项目交付,工时单,创建,write,POST,/project/timesheet/create,否,是,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,195,项目管理办公室,创建一张工时单，写入employee_id、project_id、hours并登记幂等键，返回业务主键，供流程发起新事项。
+project.timesheet.submit,项目交付,工时单,提交,write,POST,/project/timesheet/submit,否,是,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,166,项目管理办公室,提交工时单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.timesheet.approve,项目交付,工时单,审批,approve,POST,/project/timesheet/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,303,项目管理办公室,对工时单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.timesheet.update,项目交付,工时单,变更,write,POST,/project/timesheet/update,否,否,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,427,项目管理办公室,变更工时单的指定字段（employee_id、project_id、hours）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.timesheet.cancel,项目交付,工时单,作废,write,POST,/project/timesheet/cancel,否,是,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,435,项目管理办公室,作废工时单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.timesheet.archive,项目交付,工时单,归档,write,POST,/project/timesheet/archive,否,否,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,128,项目管理办公室,将工时单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.timesheet.reconcile,项目交付,工时单,核对,read,POST,/project/timesheet/reconcile,否,是,project:read,-,358,项目管理办公室,核对工时单与关联系统的数据一致性，返回差异明细与建议处理方式。
+project.timesheet.calc,项目交付,工时单,试算,read,POST,/project/timesheet/calc,否,是,project:read,-,363,项目管理办公室,按规则与参数试算工时单相关金额或指标，返回结果与计算口径，不做任何写操作。
+project.timesheet.export,项目交付,工时单,导出,read,GET,/project/timesheet/export,否,是,project:read,-,282,项目管理办公室,导出工时单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.timesheet.notify,项目交付,工时单,通知,write,POST,/project/timesheet/notify,否,否,project:write,调用 project.timesheet.cancel 或人工回滚并留痕,418,项目管理办公室,就工时单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.cost.detail,项目交付,项目成本,详情,read,GET,/project/cost/detail,否,是,project:read,-,465,项目管理办公室,按project_id获取项目成本的完整详情，返回period、cost及生效状态，用于流程中途补全上下文。
+project.cost.query,项目交付,项目成本,查询,read,GET,/project/cost/query,否,是,project:read,-,315,项目管理办公室,检索符合条件的项目成本集合（period、cost），返回主键与关键属性，供流程筛选与关联。
+project.cost.validate,项目交付,项目成本,校验,read,POST,/project/cost/validate,否,是,project:read,-,417,项目管理办公室,校验项目成本是否满足项目交付域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+project.cost.create,项目交付,项目成本,创建,write,POST,/project/cost/create,否,是,project:write,调用 project.cost.cancel 或人工回滚并留痕,273,项目管理办公室,发起项目成本，校验必填项后落库，返回主键与初始状态。
+project.cost.submit,项目交付,项目成本,提交,write,POST,/project/cost/submit,否,是,project:write,调用 project.cost.cancel 或人工回滚并留痕,475,项目管理办公室,提交项目成本进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.cost.approve,项目交付,项目成本,审批,approve,POST,/project/cost/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,435,项目管理办公室,对项目成本执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.cost.update,项目交付,项目成本,变更,write,POST,/project/cost/update,否,否,project:write,调用 project.cost.cancel 或人工回滚并留痕,445,项目管理办公室,变更项目成本的指定字段（period、cost）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.cost.cancel,项目交付,项目成本,作废,write,POST,/project/cost/cancel,否,是,project:write,调用 project.cost.cancel 或人工回滚并留痕,195,项目管理办公室,作废项目成本并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.cost.archive,项目交付,项目成本,归档,write,POST,/project/cost/archive,否,否,project:write,调用 project.cost.cancel 或人工回滚并留痕,374,项目管理办公室,将项目成本连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.cost.reconcile,项目交付,项目成本,核对,read,POST,/project/cost/reconcile,否,是,project:read,-,469,项目管理办公室,核对项目成本与关联系统的数据一致性，返回差异明细与建议处理方式。
+project.cost.calc,项目交付,项目成本,试算,read,POST,/project/cost/calc,否,是,project:read,-,349,项目管理办公室,按规则与参数试算项目成本相关金额或指标，返回结果与计算口径，不做任何写操作。
+project.cost.export,项目交付,项目成本,导出,read,GET,/project/cost/export,否,是,project:read,-,356,项目管理办公室,导出项目成本的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.cost.notify,项目交付,项目成本,通知,write,POST,/project/cost/notify,否,否,project:write,调用 project.cost.cancel 或人工回滚并留痕,155,项目管理办公室,就项目成本相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.change.detail,项目交付,项目变更,详情,read,GET,/project/change/detail,否,是,project:read,-,235,项目管理办公室,读取项目变更的权威记录（含project_id、reason），供跨系统比对与回填使用。
+project.change.query,项目交付,项目变更,查询,read,GET,/project/change/query,否,是,project:read,-,143,项目管理办公室,按条件分页查询项目交付域下的项目变更，支持project_id、reason过滤，返回列表与状态，用于取数与展示。
+project.change.validate,项目交付,项目变更,校验,read,POST,/project/change/validate,否,是,project:read,-,379,项目管理办公室,对项目变更做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+project.change.create,项目交付,项目变更,创建,write,POST,/project/change/create,否,是,project:write,调用 project.change.cancel 或人工回滚并留痕,196,项目管理办公室,创建一张项目变更，写入project_id、reason并登记幂等键，返回业务主键，供流程发起新事项。
+project.change.submit,项目交付,项目变更,提交,write,POST,/project/change/submit,否,是,project:write,调用 project.change.cancel 或人工回滚并留痕,411,项目管理办公室,提交项目变更进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.change.approve,项目交付,项目变更,审批,approve,POST,/project/change/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,106,项目管理办公室,对项目变更执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.change.update,项目交付,项目变更,变更,write,POST,/project/change/update,否,否,project:write,调用 project.change.cancel 或人工回滚并留痕,326,项目管理办公室,变更项目变更的指定字段（project_id、reason）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.change.cancel,项目交付,项目变更,作废,write,POST,/project/change/cancel,否,是,project:write,调用 project.change.cancel 或人工回滚并留痕,317,项目管理办公室,作废项目变更并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.change.archive,项目交付,项目变更,归档,write,POST,/project/change/archive,否,否,project:write,调用 project.change.cancel 或人工回滚并留痕,479,项目管理办公室,将项目变更连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.change.reconcile,项目交付,项目变更,核对,read,POST,/project/change/reconcile,否,是,project:read,-,136,项目管理办公室,核对项目变更与关联系统的数据一致性，返回差异明细与建议处理方式。
+project.change.calc,项目交付,项目变更,试算,read,POST,/project/change/calc,否,是,project:read,-,287,项目管理办公室,按规则与参数试算项目变更相关金额或指标，返回结果与计算口径，不做任何写操作。
+project.change.export,项目交付,项目变更,导出,read,GET,/project/change/export,否,是,project:read,-,448,项目管理办公室,导出项目变更的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.change.notify,项目交付,项目变更,通知,write,POST,/project/change/notify,否,否,project:write,调用 project.change.cancel 或人工回滚并留痕,232,项目管理办公室,就项目变更相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.closure.query,项目交付,项目结项,查询,read,GET,/project/closure/query,否,是,project:read,-,158,项目管理办公室,按条件分页查询项目交付域下的项目结项，支持project_id、result过滤，返回列表与状态，用于取数与展示。
+project.closure.detail,项目交付,项目结项,详情,read,GET,/project/closure/detail,否,是,project:read,-,311,项目管理办公室,读取项目结项的权威记录（含project_id、result），供跨系统比对与回填使用。
+project.closure.create,项目交付,项目结项,创建,write,POST,/project/closure/create,否,是,project:write,调用 project.closure.cancel 或人工回滚并留痕,268,项目管理办公室,创建一张项目结项，写入project_id、result并登记幂等键，返回业务主键，供流程发起新事项。
+project.closure.approve,项目交付,项目结项,审批,approve,POST,/project/closure/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,438,项目管理办公室,对项目结项执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.closure.urge,项目交付,项目结项,催办,write,POST,/project/closure/urge,否,否,project:write,调用 project.closure.cancel 或人工回滚并留痕,141,项目管理办公室,对项目结项的待办人发起催办，升级提醒级别并记录催办次数。
+project.closure.close,项目交付,项目结项,关闭,write,POST,/project/closure/close,否,否,project:write,调用 project.closure.cancel 或人工回滚并留痕,441,项目管理办公室,关闭项目结项并结算其后续事项，返回关闭状态与需归档的材料清单。
+project.closure.cancel,项目交付,项目结项,作废,write,POST,/project/closure/cancel,否,是,project:write,调用 project.closure.cancel 或人工回滚并留痕,413,项目管理办公室,作废项目结项并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.closure.notify,项目交付,项目结项,通知,write,POST,/project/closure/notify,否,否,project:write,调用 project.closure.cancel 或人工回滚并留痕,459,项目管理办公室,就项目结项相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.closure.archive,项目交付,项目结项,归档,write,POST,/project/closure/archive,否,否,project:write,调用 project.closure.cancel 或人工回滚并留痕,217,项目管理办公室,将项目结项连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.resource.detail,项目交付,资源计划,详情,read,GET,/project/resource/detail,否,是,project:read,-,315,项目管理办公室,读取资源计划的权威记录（含role、fte），供跨系统比对与回填使用。
+project.resource.query,项目交付,资源计划,查询,read,GET,/project/resource/query,否,是,project:read,-,358,项目管理办公室,按条件分页查询项目交付域下的资源计划，支持role、fte过滤，返回列表与状态，用于取数与展示。
+project.resource.validate,项目交付,资源计划,校验,read,POST,/project/resource/validate,否,是,project:read,-,485,项目管理办公室,对资源计划做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+project.resource.create,项目交付,资源计划,创建,write,POST,/project/resource/create,否,是,project:write,调用 project.resource.cancel 或人工回滚并留痕,243,项目管理办公室,创建一张资源计划，写入role、fte并登记幂等键，返回业务主键，供流程发起新事项。
+project.resource.submit,项目交付,资源计划,提交,write,POST,/project/resource/submit,否,是,project:write,调用 project.resource.cancel 或人工回滚并留痕,97,项目管理办公室,提交资源计划进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.resource.approve,项目交付,资源计划,审批,approve,POST,/project/resource/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,339,项目管理办公室,对资源计划执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.resource.update,项目交付,资源计划,变更,write,POST,/project/resource/update,否,否,project:write,调用 project.resource.cancel 或人工回滚并留痕,371,项目管理办公室,变更资源计划的指定字段（role、fte）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.resource.cancel,项目交付,资源计划,作废,write,POST,/project/resource/cancel,否,是,project:write,调用 project.resource.cancel 或人工回滚并留痕,174,项目管理办公室,作废资源计划并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.resource.archive,项目交付,资源计划,归档,write,POST,/project/resource/archive,否,否,project:write,调用 project.resource.cancel 或人工回滚并留痕,280,项目管理办公室,将资源计划连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.resource.reconcile,项目交付,资源计划,核对,read,POST,/project/resource/reconcile,否,是,project:read,-,433,项目管理办公室,核对资源计划与关联系统的数据一致性，返回差异明细与建议处理方式。
+project.resource.calc,项目交付,资源计划,试算,read,POST,/project/resource/calc,否,是,project:read,-,191,项目管理办公室,按规则与参数试算资源计划相关金额或指标，返回结果与计算口径，不做任何写操作。
+project.resource.export,项目交付,资源计划,导出,read,GET,/project/resource/export,否,是,project:read,-,372,项目管理办公室,导出资源计划的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+project.resource.notify,项目交付,资源计划,通知,write,POST,/project/resource/notify,否,否,project:write,调用 project.resource.cancel 或人工回滚并留痕,293,项目管理办公室,就资源计划相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+project.risk.detail,项目交付,项目风险,详情,read,GET,/project/risk/detail,否,是,project:read,-,422,项目管理办公室,按risk_id获取项目风险的完整详情，返回project_id、level及生效状态，用于流程中途补全上下文。
+project.risk.query,项目交付,项目风险,查询,read,GET,/project/risk/query,否,是,project:read,-,234,项目管理办公室,检索符合条件的项目风险集合（project_id、level），返回主键与关键属性，供流程筛选与关联。
+project.risk.validate,项目交付,项目风险,校验,read,POST,/project/risk/validate,否,是,project:read,-,278,项目管理办公室,校验项目风险是否满足项目交付域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+project.risk.create,项目交付,项目风险,创建,write,POST,/project/risk/create,否,是,project:write,调用 project.risk.cancel 或人工回滚并留痕,407,项目管理办公室,发起项目风险，校验必填项后落库，返回主键与初始状态。
+project.risk.submit,项目交付,项目风险,提交,write,POST,/project/risk/submit,否,是,project:write,调用 project.risk.cancel 或人工回滚并留痕,396,项目管理办公室,提交项目风险进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+project.risk.approve,项目交付,项目风险,审批,approve,POST,/project/risk/approve,是,否,project:write,审批不可自动回滚，需走人工复核与撤销流程,333,项目管理办公室,对项目风险执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+project.risk.update,项目交付,项目风险,变更,write,POST,/project/risk/update,否,否,project:write,调用 project.risk.cancel 或人工回滚并留痕,239,项目管理办公室,变更项目风险的指定字段（project_id、level）并记录变更原因与操作人，用于跨系统回填缺失信息。
+project.risk.cancel,项目交付,项目风险,作废,write,POST,/project/risk/cancel,否,是,project:write,调用 project.risk.cancel 或人工回滚并留痕,482,项目管理办公室,作废项目风险并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+project.risk.archive,项目交付,项目风险,归档,write,POST,/project/risk/archive,否,否,project:write,调用 project.risk.cancel 或人工回滚并留痕,199,项目管理办公室,将项目风险连同附件与审批记录归档，生成可追溯的档案号与证据链。
+project.risk.reconcile,项目交付,项目风险,核对,read,POST,/project/risk/reconcile,否,是,project:read,-,351,项目管理办公室,核对项目风险与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.card.detail,资产设备,资产卡片,详情,read,GET,/asset/card/detail,否,是,asset:read,-,404,资产管理组,按asset_id获取资产卡片的完整详情，返回asset_name、category、book_value及生效状态，用于流程中途补全上下文。
+asset.card.query,资产设备,资产卡片,查询,read,GET,/asset/card/query,否,是,asset:read,-,223,资产管理组,检索符合条件的资产卡片集合（asset_name、category、book_value），返回主键与关键属性，供流程筛选与关联。
+asset.card.validate,资产设备,资产卡片,校验,read,POST,/asset/card/validate,否,是,asset:read,-,135,资产管理组,校验资产卡片是否满足资产设备域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+asset.card.sync,资产设备,资产卡片,同步,write,POST,/asset/card/sync,否,是,asset:write,调用 asset.card.cancel 或人工回滚并留痕,267,资产管理组,从权威源同步资产卡片主数据，返回同步条数、冲突清单与版本号。
+asset.card.update,资产设备,资产卡片,变更,write,POST,/asset/card/update,否,否,asset:write,调用 asset.card.cancel 或人工回滚并留痕,279,资产管理组,变更资产卡片的指定字段（asset_name、category、book_value）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.card.export,资产设备,资产卡片,导出,read,GET,/asset/card/export,否,是,asset:read,-,124,资产管理组,导出资产卡片的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.depreciation.detail,资产设备,折旧计划,详情,read,GET,/asset/depreciation/detail,否,是,asset:read,-,246,资产管理组,按plan_id获取折旧计划的完整详情，返回asset_id、period、amount及生效状态，用于流程中途补全上下文。
+asset.depreciation.query,资产设备,折旧计划,查询,read,GET,/asset/depreciation/query,否,是,asset:read,-,388,资产管理组,检索符合条件的折旧计划集合（asset_id、period、amount），返回主键与关键属性，供流程筛选与关联。
+asset.depreciation.validate,资产设备,折旧计划,校验,read,POST,/asset/depreciation/validate,否,是,asset:read,-,91,资产管理组,校验折旧计划是否满足资产设备域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+asset.depreciation.create,资产设备,折旧计划,创建,write,POST,/asset/depreciation/create,否,是,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,449,资产管理组,发起折旧计划，校验必填项后落库，返回主键与初始状态。
+asset.depreciation.submit,资产设备,折旧计划,提交,write,POST,/asset/depreciation/submit,否,是,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,217,资产管理组,提交折旧计划进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+asset.depreciation.approve,资产设备,折旧计划,审批,approve,POST,/asset/depreciation/approve,是,否,asset:write,审批不可自动回滚，需走人工复核与撤销流程,110,资产管理组,对折旧计划执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+asset.depreciation.update,资产设备,折旧计划,变更,write,POST,/asset/depreciation/update,否,否,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,285,资产管理组,变更折旧计划的指定字段（asset_id、period、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.depreciation.cancel,资产设备,折旧计划,作废,write,POST,/asset/depreciation/cancel,否,是,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,384,资产管理组,作废折旧计划并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+asset.depreciation.archive,资产设备,折旧计划,归档,write,POST,/asset/depreciation/archive,否,否,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,464,资产管理组,将折旧计划连同附件与审批记录归档，生成可追溯的档案号与证据链。
+asset.depreciation.reconcile,资产设备,折旧计划,核对,read,POST,/asset/depreciation/reconcile,否,是,asset:read,-,226,资产管理组,核对折旧计划与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.depreciation.calc,资产设备,折旧计划,试算,read,POST,/asset/depreciation/calc,否,是,asset:read,-,283,资产管理组,按规则与参数试算折旧计划相关金额或指标，返回结果与计算口径，不做任何写操作。
+asset.depreciation.export,资产设备,折旧计划,导出,read,GET,/asset/depreciation/export,否,是,asset:read,-,354,资产管理组,导出折旧计划的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.depreciation.notify,资产设备,折旧计划,通知,write,POST,/asset/depreciation/notify,否,否,asset:write,调用 asset.depreciation.cancel 或人工回滚并留痕,91,资产管理组,就折旧计划相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+asset.inventory_check.detail,资产设备,资产盘点,详情,read,GET,/asset/inventory_check/detail,否,是,asset:read,-,461,资产管理组,读取资产盘点的权威记录（含org_id、period），供跨系统比对与回填使用。
+asset.inventory_check.query,资产设备,资产盘点,查询,read,GET,/asset/inventory_check/query,否,是,asset:read,-,409,资产管理组,按条件分页查询资产设备域下的资产盘点，支持org_id、period过滤，返回列表与状态，用于取数与展示。
+asset.inventory_check.validate,资产设备,资产盘点,校验,read,POST,/asset/inventory_check/validate,否,是,asset:read,-,314,资产管理组,对资产盘点做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+asset.inventory_check.create,资产设备,资产盘点,创建,write,POST,/asset/inventory_check/create,否,是,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,127,资产管理组,创建一张资产盘点，写入org_id、period并登记幂等键，返回业务主键，供流程发起新事项。
+asset.inventory_check.submit,资产设备,资产盘点,提交,write,POST,/asset/inventory_check/submit,否,是,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,183,资产管理组,提交资产盘点进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+asset.inventory_check.approve,资产设备,资产盘点,审批,approve,POST,/asset/inventory_check/approve,是,否,asset:write,审批不可自动回滚，需走人工复核与撤销流程,163,资产管理组,对资产盘点执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+asset.inventory_check.update,资产设备,资产盘点,变更,write,POST,/asset/inventory_check/update,否,否,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,197,资产管理组,变更资产盘点的指定字段（org_id、period）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.inventory_check.cancel,资产设备,资产盘点,作废,write,POST,/asset/inventory_check/cancel,否,是,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,138,资产管理组,作废资产盘点并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+asset.inventory_check.archive,资产设备,资产盘点,归档,write,POST,/asset/inventory_check/archive,否,否,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,234,资产管理组,将资产盘点连同附件与审批记录归档，生成可追溯的档案号与证据链。
+asset.inventory_check.reconcile,资产设备,资产盘点,核对,read,POST,/asset/inventory_check/reconcile,否,是,asset:read,-,377,资产管理组,核对资产盘点与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.inventory_check.calc,资产设备,资产盘点,试算,read,POST,/asset/inventory_check/calc,否,是,asset:read,-,233,资产管理组,按规则与参数试算资产盘点相关金额或指标，返回结果与计算口径，不做任何写操作。
+asset.inventory_check.export,资产设备,资产盘点,导出,read,GET,/asset/inventory_check/export,否,是,asset:read,-,473,资产管理组,导出资产盘点的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.inventory_check.notify,资产设备,资产盘点,通知,write,POST,/asset/inventory_check/notify,否,否,asset:write,调用 asset.inventory_check.cancel 或人工回滚并留痕,293,资产管理组,就资产盘点相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+asset.transfer.detail,资产设备,资产调拨,详情,read,GET,/asset/transfer/detail,否,是,asset:read,-,296,资产管理组,按transfer_id获取资产调拨的完整详情，返回asset_id、to_org及生效状态，用于流程中途补全上下文。
+asset.transfer.query,资产设备,资产调拨,查询,read,GET,/asset/transfer/query,否,是,asset:read,-,439,资产管理组,检索符合条件的资产调拨集合（asset_id、to_org），返回主键与关键属性，供流程筛选与关联。
+asset.transfer.validate,资产设备,资产调拨,校验,read,POST,/asset/transfer/validate,否,是,asset:read,-,393,资产管理组,校验资产调拨是否满足资产设备域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+asset.transfer.create,资产设备,资产调拨,创建,write,POST,/asset/transfer/create,否,是,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,224,资产管理组,发起资产调拨，校验必填项后落库，返回主键与初始状态。
+asset.transfer.submit,资产设备,资产调拨,提交,write,POST,/asset/transfer/submit,否,是,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,455,资产管理组,提交资产调拨进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+asset.transfer.approve,资产设备,资产调拨,审批,approve,POST,/asset/transfer/approve,是,否,asset:write,审批不可自动回滚，需走人工复核与撤销流程,292,资产管理组,对资产调拨执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+asset.transfer.update,资产设备,资产调拨,变更,write,POST,/asset/transfer/update,否,否,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,214,资产管理组,变更资产调拨的指定字段（asset_id、to_org）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.transfer.cancel,资产设备,资产调拨,作废,write,POST,/asset/transfer/cancel,否,是,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,316,资产管理组,作废资产调拨并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+asset.transfer.archive,资产设备,资产调拨,归档,write,POST,/asset/transfer/archive,否,否,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,355,资产管理组,将资产调拨连同附件与审批记录归档，生成可追溯的档案号与证据链。
+asset.transfer.reconcile,资产设备,资产调拨,核对,read,POST,/asset/transfer/reconcile,否,是,asset:read,-,303,资产管理组,核对资产调拨与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.transfer.calc,资产设备,资产调拨,试算,read,POST,/asset/transfer/calc,否,是,asset:read,-,392,资产管理组,按规则与参数试算资产调拨相关金额或指标，返回结果与计算口径，不做任何写操作。
+asset.transfer.export,资产设备,资产调拨,导出,read,GET,/asset/transfer/export,否,是,asset:read,-,189,资产管理组,导出资产调拨的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.transfer.notify,资产设备,资产调拨,通知,write,POST,/asset/transfer/notify,否,否,asset:write,调用 asset.transfer.cancel 或人工回滚并留痕,285,资产管理组,就资产调拨相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+asset.disposal.detail,资产设备,资产报废,详情,read,GET,/asset/disposal/detail,否,是,asset:read,-,166,资产管理组,读取资产报废的权威记录（含asset_id、reason），供跨系统比对与回填使用。
+asset.disposal.query,资产设备,资产报废,查询,read,GET,/asset/disposal/query,否,是,asset:read,-,110,资产管理组,按条件分页查询资产设备域下的资产报废，支持asset_id、reason过滤，返回列表与状态，用于取数与展示。
+asset.disposal.validate,资产设备,资产报废,校验,read,POST,/asset/disposal/validate,否,是,asset:read,-,252,资产管理组,对资产报废做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+asset.disposal.create,资产设备,资产报废,创建,write,POST,/asset/disposal/create,否,是,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,403,资产管理组,创建一张资产报废，写入asset_id、reason并登记幂等键，返回业务主键，供流程发起新事项。
+asset.disposal.submit,资产设备,资产报废,提交,write,POST,/asset/disposal/submit,否,是,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,373,资产管理组,提交资产报废进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+asset.disposal.approve,资产设备,资产报废,审批,approve,POST,/asset/disposal/approve,是,否,asset:write,审批不可自动回滚，需走人工复核与撤销流程,160,资产管理组,对资产报废执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+asset.disposal.update,资产设备,资产报废,变更,write,POST,/asset/disposal/update,否,否,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,293,资产管理组,变更资产报废的指定字段（asset_id、reason）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.disposal.cancel,资产设备,资产报废,作废,write,POST,/asset/disposal/cancel,否,是,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,403,资产管理组,作废资产报废并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+asset.disposal.archive,资产设备,资产报废,归档,write,POST,/asset/disposal/archive,否,否,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,194,资产管理组,将资产报废连同附件与审批记录归档，生成可追溯的档案号与证据链。
+asset.disposal.reconcile,资产设备,资产报废,核对,read,POST,/asset/disposal/reconcile,否,是,asset:read,-,346,资产管理组,核对资产报废与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.disposal.calc,资产设备,资产报废,试算,read,POST,/asset/disposal/calc,否,是,asset:read,-,402,资产管理组,按规则与参数试算资产报废相关金额或指标，返回结果与计算口径，不做任何写操作。
+asset.disposal.export,资产设备,资产报废,导出,read,GET,/asset/disposal/export,否,是,asset:read,-,373,资产管理组,导出资产报废的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.disposal.notify,资产设备,资产报废,通知,write,POST,/asset/disposal/notify,否,否,asset:write,调用 asset.disposal.cancel 或人工回滚并留痕,137,资产管理组,就资产报废相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+asset.repair.detail,资产设备,维修工单,详情,read,GET,/asset/repair/detail,否,是,asset:read,-,293,资产管理组,按repair_id获取维修工单的完整详情，返回asset_id、fault及生效状态，用于流程中途补全上下文。
+asset.repair.query,资产设备,维修工单,查询,read,GET,/asset/repair/query,否,是,asset:read,-,298,资产管理组,检索符合条件的维修工单集合（asset_id、fault），返回主键与关键属性，供流程筛选与关联。
+asset.repair.validate,资产设备,维修工单,校验,read,POST,/asset/repair/validate,否,是,asset:read,-,268,资产管理组,校验维修工单是否满足资产设备域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+asset.repair.create,资产设备,维修工单,创建,write,POST,/asset/repair/create,否,是,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,205,资产管理组,发起维修工单，校验必填项后落库，返回主键与初始状态。
+asset.repair.submit,资产设备,维修工单,提交,write,POST,/asset/repair/submit,否,是,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,218,资产管理组,提交维修工单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+asset.repair.approve,资产设备,维修工单,审批,approve,POST,/asset/repair/approve,是,否,asset:write,审批不可自动回滚，需走人工复核与撤销流程,467,资产管理组,对维修工单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+asset.repair.update,资产设备,维修工单,变更,write,POST,/asset/repair/update,否,否,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,413,资产管理组,变更维修工单的指定字段（asset_id、fault）并记录变更原因与操作人，用于跨系统回填缺失信息。
+asset.repair.cancel,资产设备,维修工单,作废,write,POST,/asset/repair/cancel,否,是,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,399,资产管理组,作废维修工单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+asset.repair.archive,资产设备,维修工单,归档,write,POST,/asset/repair/archive,否,否,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,114,资产管理组,将维修工单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+asset.repair.reconcile,资产设备,维修工单,核对,read,POST,/asset/repair/reconcile,否,是,asset:read,-,432,资产管理组,核对维修工单与关联系统的数据一致性，返回差异明细与建议处理方式。
+asset.repair.calc,资产设备,维修工单,试算,read,POST,/asset/repair/calc,否,是,asset:read,-,274,资产管理组,按规则与参数试算维修工单相关金额或指标，返回结果与计算口径，不做任何写操作。
+asset.repair.export,资产设备,维修工单,导出,read,GET,/asset/repair/export,否,是,asset:read,-,465,资产管理组,导出维修工单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+asset.repair.notify,资产设备,维修工单,通知,write,POST,/asset/repair/notify,否,否,asset:write,调用 asset.repair.cancel 或人工回滚并留痕,114,资产管理组,就维修工单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+asset.lease.detail,资产设备,租赁合同,详情,read,GET,/asset/lease/detail,否,是,asset:read,-,376,资产管理组,读取租赁合同的权威记录（含asset_id、monthly_rent），供跨系统比对与回填使用。
+crm.customer.detail,客户销售,客户,详情,read,GET,/crm/customer/detail,否,是,crm:read,-,318,销售运营组,按customer_id获取客户的完整详情，返回customer_name、level、owner及生效状态，用于流程中途补全上下文。
+crm.customer.query,客户销售,客户,查询,read,GET,/crm/customer/query,否,是,crm:read,-,442,销售运营组,检索符合条件的客户集合（customer_name、level、owner），返回主键与关键属性，供流程筛选与关联。
+crm.customer.validate,客户销售,客户,校验,read,POST,/crm/customer/validate,否,是,crm:read,-,464,销售运营组,校验客户是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.customer.sync,客户销售,客户,同步,write,POST,/crm/customer/sync,否,是,crm:write,调用 crm.customer.cancel 或人工回滚并留痕,155,销售运营组,从权威源同步客户主数据，返回同步条数、冲突清单与版本号。
+crm.customer.update,客户销售,客户,变更,write,POST,/crm/customer/update,否,否,crm:write,调用 crm.customer.cancel 或人工回滚并留痕,372,销售运营组,变更客户的指定字段（customer_name、level、owner）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.customer.export,客户销售,客户,导出,read,GET,/crm/customer/export,否,是,crm:read,-,149,销售运营组,导出客户的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.opportunity.detail,客户销售,商机,详情,read,GET,/crm/opportunity/detail,否,是,crm:read,-,374,销售运营组,按opportunity_id获取商机的完整详情，返回customer_id、amount、stage及生效状态，用于流程中途补全上下文。
+crm.opportunity.query,客户销售,商机,查询,read,GET,/crm/opportunity/query,否,是,crm:read,-,386,销售运营组,检索符合条件的商机集合（customer_id、amount、stage），返回主键与关键属性，供流程筛选与关联。
+crm.opportunity.validate,客户销售,商机,校验,read,POST,/crm/opportunity/validate,否,是,crm:read,-,110,销售运营组,校验商机是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.opportunity.create,客户销售,商机,创建,write,POST,/crm/opportunity/create,否,是,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,327,销售运营组,发起商机，校验必填项后落库，返回主键与初始状态。
+crm.opportunity.submit,客户销售,商机,提交,write,POST,/crm/opportunity/submit,否,是,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,297,销售运营组,提交商机进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+crm.opportunity.approve,客户销售,商机,审批,approve,POST,/crm/opportunity/approve,是,否,crm:write,审批不可自动回滚，需走人工复核与撤销流程,95,销售运营组,对商机执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+crm.opportunity.update,客户销售,商机,变更,write,POST,/crm/opportunity/update,否,否,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,302,销售运营组,变更商机的指定字段（customer_id、amount、stage）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.opportunity.cancel,客户销售,商机,作废,write,POST,/crm/opportunity/cancel,否,是,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,157,销售运营组,作废商机并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+crm.opportunity.archive,客户销售,商机,归档,write,POST,/crm/opportunity/archive,否,否,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,418,销售运营组,将商机连同附件与审批记录归档，生成可追溯的档案号与证据链。
+crm.opportunity.reconcile,客户销售,商机,核对,read,POST,/crm/opportunity/reconcile,否,是,crm:read,-,456,销售运营组,核对商机与关联系统的数据一致性，返回差异明细与建议处理方式。
+crm.opportunity.calc,客户销售,商机,试算,read,POST,/crm/opportunity/calc,否,是,crm:read,-,267,销售运营组,按规则与参数试算商机相关金额或指标，返回结果与计算口径，不做任何写操作。
+crm.opportunity.export,客户销售,商机,导出,read,GET,/crm/opportunity/export,否,是,crm:read,-,444,销售运营组,导出商机的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.opportunity.notify,客户销售,商机,通知,write,POST,/crm/opportunity/notify,否,否,crm:write,调用 crm.opportunity.cancel 或人工回滚并留痕,496,销售运营组,就商机相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+crm.quote.detail,客户销售,报价单,详情,read,GET,/crm/quote/detail,否,是,crm:read,-,455,销售运营组,读取报价单的权威记录（含opportunity_id、amount），供跨系统比对与回填使用。
+crm.quote.query,客户销售,报价单,查询,read,GET,/crm/quote/query,否,是,crm:read,-,313,销售运营组,按条件分页查询客户销售域下的报价单，支持opportunity_id、amount过滤，返回列表与状态，用于取数与展示。
+crm.quote.validate,客户销售,报价单,校验,read,POST,/crm/quote/validate,否,是,crm:read,-,285,销售运营组,对报价单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+crm.quote.create,客户销售,报价单,创建,write,POST,/crm/quote/create,否,是,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,253,销售运营组,创建一张报价单，写入opportunity_id、amount并登记幂等键，返回业务主键，供流程发起新事项。
+crm.quote.submit,客户销售,报价单,提交,write,POST,/crm/quote/submit,否,是,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,157,销售运营组,提交报价单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+crm.quote.approve,客户销售,报价单,审批,approve,POST,/crm/quote/approve,是,否,crm:write,审批不可自动回滚，需走人工复核与撤销流程,261,销售运营组,对报价单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+crm.quote.update,客户销售,报价单,变更,write,POST,/crm/quote/update,否,否,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,218,销售运营组,变更报价单的指定字段（opportunity_id、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.quote.cancel,客户销售,报价单,作废,write,POST,/crm/quote/cancel,否,是,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,124,销售运营组,作废报价单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+crm.quote.archive,客户销售,报价单,归档,write,POST,/crm/quote/archive,否,否,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,387,销售运营组,将报价单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+crm.quote.reconcile,客户销售,报价单,核对,read,POST,/crm/quote/reconcile,否,是,crm:read,-,428,销售运营组,核对报价单与关联系统的数据一致性，返回差异明细与建议处理方式。
+crm.quote.calc,客户销售,报价单,试算,read,POST,/crm/quote/calc,否,是,crm:read,-,209,销售运营组,按规则与参数试算报价单相关金额或指标，返回结果与计算口径，不做任何写操作。
+crm.quote.export,客户销售,报价单,导出,read,GET,/crm/quote/export,否,是,crm:read,-,213,销售运营组,导出报价单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.quote.notify,客户销售,报价单,通知,write,POST,/crm/quote/notify,否,否,crm:write,调用 crm.quote.cancel 或人工回滚并留痕,253,销售运营组,就报价单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+crm.sales_order.detail,客户销售,销售订单,详情,read,GET,/crm/sales_order/detail,否,是,crm:read,-,182,销售运营组,按order_id获取销售订单的完整详情，返回customer_id、amount及生效状态，用于流程中途补全上下文。
+crm.sales_order.query,客户销售,销售订单,查询,read,GET,/crm/sales_order/query,否,是,crm:read,-,192,销售运营组,检索符合条件的销售订单集合（customer_id、amount），返回主键与关键属性，供流程筛选与关联。
+crm.sales_order.validate,客户销售,销售订单,校验,read,POST,/crm/sales_order/validate,否,是,crm:read,-,298,销售运营组,校验销售订单是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.sales_order.create,客户销售,销售订单,创建,write,POST,/crm/sales_order/create,否,是,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,475,销售运营组,发起销售订单，校验必填项后落库，返回主键与初始状态。
+crm.sales_order.submit,客户销售,销售订单,提交,write,POST,/crm/sales_order/submit,否,是,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,401,销售运营组,提交销售订单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+crm.sales_order.approve,客户销售,销售订单,审批,approve,POST,/crm/sales_order/approve,是,否,crm:write,审批不可自动回滚，需走人工复核与撤销流程,407,销售运营组,对销售订单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+crm.sales_order.update,客户销售,销售订单,变更,write,POST,/crm/sales_order/update,否,否,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,470,销售运营组,变更销售订单的指定字段（customer_id、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.sales_order.cancel,客户销售,销售订单,作废,write,POST,/crm/sales_order/cancel,否,是,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,496,销售运营组,作废销售订单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+crm.sales_order.archive,客户销售,销售订单,归档,write,POST,/crm/sales_order/archive,否,否,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,214,销售运营组,将销售订单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+crm.sales_order.reconcile,客户销售,销售订单,核对,read,POST,/crm/sales_order/reconcile,否,是,crm:read,-,423,销售运营组,核对销售订单与关联系统的数据一致性，返回差异明细与建议处理方式。
+crm.sales_order.calc,客户销售,销售订单,试算,read,POST,/crm/sales_order/calc,否,是,crm:read,-,295,销售运营组,按规则与参数试算销售订单相关金额或指标，返回结果与计算口径，不做任何写操作。
+crm.sales_order.export,客户销售,销售订单,导出,read,GET,/crm/sales_order/export,否,是,crm:read,-,167,销售运营组,导出销售订单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.sales_order.notify,客户销售,销售订单,通知,write,POST,/crm/sales_order/notify,否,否,crm:write,调用 crm.sales_order.cancel 或人工回滚并留痕,175,销售运营组,就销售订单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+crm.collection.detail,客户销售,回款单,详情,read,GET,/crm/collection/detail,否,是,crm:read,-,307,销售运营组,读取回款单的权威记录（含customer_id、amount），供跨系统比对与回填使用。
+crm.collection.query,客户销售,回款单,查询,read,GET,/crm/collection/query,否,是,crm:read,-,227,销售运营组,按条件分页查询客户销售域下的回款单，支持customer_id、amount过滤，返回列表与状态，用于取数与展示。
+crm.collection.validate,客户销售,回款单,校验,read,POST,/crm/collection/validate,否,是,crm:read,-,350,销售运营组,对回款单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+crm.collection.create,客户销售,回款单,创建,write,POST,/crm/collection/create,否,是,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,370,销售运营组,创建一张回款单，写入customer_id、amount并登记幂等键，返回业务主键，供流程发起新事项。
+crm.collection.submit,客户销售,回款单,提交,write,POST,/crm/collection/submit,否,是,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,158,销售运营组,提交回款单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+crm.collection.approve,客户销售,回款单,审批,approve,POST,/crm/collection/approve,是,否,crm:write,审批不可自动回滚，需走人工复核与撤销流程,110,销售运营组,对回款单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+crm.collection.update,客户销售,回款单,变更,write,POST,/crm/collection/update,否,否,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,205,销售运营组,变更回款单的指定字段（customer_id、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.collection.cancel,客户销售,回款单,作废,write,POST,/crm/collection/cancel,否,是,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,94,销售运营组,作废回款单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+crm.collection.archive,客户销售,回款单,归档,write,POST,/crm/collection/archive,否,否,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,299,销售运营组,将回款单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+crm.collection.reconcile,客户销售,回款单,核对,read,POST,/crm/collection/reconcile,否,是,crm:read,-,435,销售运营组,核对回款单与关联系统的数据一致性，返回差异明细与建议处理方式。
+crm.collection.calc,客户销售,回款单,试算,read,POST,/crm/collection/calc,否,是,crm:read,-,154,销售运营组,按规则与参数试算回款单相关金额或指标，返回结果与计算口径，不做任何写操作。
+crm.collection.export,客户销售,回款单,导出,read,GET,/crm/collection/export,否,是,crm:read,-,350,销售运营组,导出回款单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.collection.notify,客户销售,回款单,通知,write,POST,/crm/collection/notify,否,否,crm:write,调用 crm.collection.cancel 或人工回滚并留痕,452,销售运营组,就回款单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+crm.credit.detail,客户销售,信用额度,详情,read,GET,/crm/credit/detail,否,是,crm:read,-,329,销售运营组,按customer_id获取信用额度的完整详情，返回limit、used及生效状态，用于流程中途补全上下文。
+crm.credit.query,客户销售,信用额度,查询,read,GET,/crm/credit/query,否,是,crm:read,-,319,销售运营组,检索符合条件的信用额度集合（limit、used），返回主键与关键属性，供流程筛选与关联。
+crm.credit.validate,客户销售,信用额度,校验,read,POST,/crm/credit/validate,否,是,crm:read,-,422,销售运营组,校验信用额度是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.credit.sync,客户销售,信用额度,同步,write,POST,/crm/credit/sync,否,是,crm:write,调用 crm.credit.cancel 或人工回滚并留痕,285,销售运营组,从权威源同步信用额度主数据，返回同步条数、冲突清单与版本号。
+crm.credit.update,客户销售,信用额度,变更,write,POST,/crm/credit/update,否,否,crm:write,调用 crm.credit.cancel 或人工回滚并留痕,268,销售运营组,变更信用额度的指定字段（limit、used）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.credit.export,客户销售,信用额度,导出,read,GET,/crm/credit/export,否,是,crm:read,-,272,销售运营组,导出信用额度的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.contact.detail,客户销售,联系人,详情,read,GET,/crm/contact/detail,否,是,crm:read,-,156,销售运营组,按contact_id获取联系人的完整详情，返回customer_id、role及生效状态，用于流程中途补全上下文。
+crm.contact.query,客户销售,联系人,查询,read,GET,/crm/contact/query,否,是,crm:read,-,310,销售运营组,检索符合条件的联系人集合（customer_id、role），返回主键与关键属性，供流程筛选与关联。
+crm.contact.validate,客户销售,联系人,校验,read,POST,/crm/contact/validate,否,是,crm:read,-,429,销售运营组,校验联系人是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.contact.sync,客户销售,联系人,同步,write,POST,/crm/contact/sync,否,是,crm:write,调用 crm.contact.cancel 或人工回滚并留痕,180,销售运营组,从权威源同步联系人主数据，返回同步条数、冲突清单与版本号。
+crm.contact.update,客户销售,联系人,变更,write,POST,/crm/contact/update,否,否,crm:write,调用 crm.contact.cancel 或人工回滚并留痕,211,销售运营组,变更联系人的指定字段（customer_id、role）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.contact.export,客户销售,联系人,导出,read,GET,/crm/contact/export,否,是,crm:read,-,114,销售运营组,导出联系人的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+crm.ticket.detail,客户销售,服务工单,详情,read,GET,/crm/ticket/detail,否,是,crm:read,-,393,销售运营组,按ticket_id获取服务工单的完整详情，返回customer_id、severity及生效状态，用于流程中途补全上下文。
+crm.ticket.query,客户销售,服务工单,查询,read,GET,/crm/ticket/query,否,是,crm:read,-,141,销售运营组,检索符合条件的服务工单集合（customer_id、severity），返回主键与关键属性，供流程筛选与关联。
+crm.ticket.validate,客户销售,服务工单,校验,read,POST,/crm/ticket/validate,否,是,crm:read,-,493,销售运营组,校验服务工单是否满足客户销售域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+crm.ticket.create,客户销售,服务工单,创建,write,POST,/crm/ticket/create,否,是,crm:write,调用 crm.ticket.cancel 或人工回滚并留痕,181,销售运营组,发起服务工单，校验必填项后落库，返回主键与初始状态。
+crm.ticket.submit,客户销售,服务工单,提交,write,POST,/crm/ticket/submit,否,是,crm:write,调用 crm.ticket.cancel 或人工回滚并留痕,484,销售运营组,提交服务工单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+crm.ticket.approve,客户销售,服务工单,审批,approve,POST,/crm/ticket/approve,是,否,crm:write,审批不可自动回滚，需走人工复核与撤销流程,97,销售运营组,对服务工单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+crm.ticket.update,客户销售,服务工单,变更,write,POST,/crm/ticket/update,否,否,crm:write,调用 crm.ticket.cancel 或人工回滚并留痕,396,销售运营组,变更服务工单的指定字段（customer_id、severity）并记录变更原因与操作人，用于跨系统回填缺失信息。
+crm.ticket.cancel,客户销售,服务工单,作废,write,POST,/crm/ticket/cancel,否,是,crm:write,调用 crm.ticket.cancel 或人工回滚并留痕,157,销售运营组,作废服务工单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+crm.ticket.archive,客户销售,服务工单,归档,write,POST,/crm/ticket/archive,否,否,crm:write,调用 crm.ticket.cancel 或人工回滚并留痕,372,销售运营组,将服务工单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+crm.ticket.reconcile,客户销售,服务工单,核对,read,POST,/crm/ticket/reconcile,否,是,crm:read,-,108,销售运营组,核对服务工单与关联系统的数据一致性，返回差异明细与建议处理方式。
+it.ticket.detail,IT 运维,IT 工单,详情,read,GET,/it/ticket/detail,否,是,it:read,-,420,IT 服务中心,按ticket_id获取IT 工单的完整详情，返回requester、category、priority及生效状态，用于流程中途补全上下文。
+it.ticket.query,IT 运维,IT 工单,查询,read,GET,/it/ticket/query,否,是,it:read,-,425,IT 服务中心,检索符合条件的IT 工单集合（requester、category、priority），返回主键与关键属性，供流程筛选与关联。
+it.ticket.validate,IT 运维,IT 工单,校验,read,POST,/it/ticket/validate,否,是,it:read,-,456,IT 服务中心,校验IT 工单是否满足IT 运维域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+it.ticket.create,IT 运维,IT 工单,创建,write,POST,/it/ticket/create,否,是,it:write,调用 it.ticket.cancel 或人工回滚并留痕,425,IT 服务中心,发起IT 工单，校验必填项后落库，返回主键与初始状态。
+it.ticket.submit,IT 运维,IT 工单,提交,write,POST,/it/ticket/submit,否,是,it:write,调用 it.ticket.cancel 或人工回滚并留痕,446,IT 服务中心,提交IT 工单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+it.ticket.approve,IT 运维,IT 工单,审批,approve,POST,/it/ticket/approve,是,否,it:write,审批不可自动回滚，需走人工复核与撤销流程,230,IT 服务中心,对IT 工单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+it.ticket.update,IT 运维,IT 工单,变更,write,POST,/it/ticket/update,否,否,it:write,调用 it.ticket.cancel 或人工回滚并留痕,442,IT 服务中心,变更IT 工单的指定字段（requester、category、priority）并记录变更原因与操作人，用于跨系统回填缺失信息。
+it.ticket.cancel,IT 运维,IT 工单,作废,write,POST,/it/ticket/cancel,否,是,it:write,调用 it.ticket.cancel 或人工回滚并留痕,440,IT 服务中心,作废IT 工单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+it.ticket.archive,IT 运维,IT 工单,归档,write,POST,/it/ticket/archive,否,否,it:write,调用 it.ticket.cancel 或人工回滚并留痕,188,IT 服务中心,将IT 工单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+it.ticket.reconcile,IT 运维,IT 工单,核对,read,POST,/it/ticket/reconcile,否,是,it:read,-,214,IT 服务中心,核对IT 工单与关联系统的数据一致性，返回差异明细与建议处理方式。
+it.ticket.calc,IT 运维,IT 工单,试算,read,POST,/it/ticket/calc,否,是,it:read,-,130,IT 服务中心,按规则与参数试算IT 工单相关金额或指标，返回结果与计算口径，不做任何写操作。
+it.ticket.export,IT 运维,IT 工单,导出,read,GET,/it/ticket/export,否,是,it:read,-,148,IT 服务中心,导出IT 工单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+it.ticket.notify,IT 运维,IT 工单,通知,write,POST,/it/ticket/notify,否,否,it:write,调用 it.ticket.cancel 或人工回滚并留痕,301,IT 服务中心,就IT 工单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+it.change.detail,IT 运维,变更单,详情,read,GET,/it/change/detail,否,是,it:read,-,303,IT 服务中心,读取变更单的权威记录（含system_id、window），供跨系统比对与回填使用。
+it.change.query,IT 运维,变更单,查询,read,GET,/it/change/query,否,是,it:read,-,462,IT 服务中心,按条件分页查询IT 运维域下的变更单，支持system_id、window过滤，返回列表与状态，用于取数与展示。
+it.change.validate,IT 运维,变更单,校验,read,POST,/it/change/validate,否,是,it:read,-,94,IT 服务中心,对变更单做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+it.change.create,IT 运维,变更单,创建,write,POST,/it/change/create,否,是,it:write,调用 it.change.cancel 或人工回滚并留痕,247,IT 服务中心,创建一张变更单，写入system_id、window并登记幂等键，返回业务主键，供流程发起新事项。
+it.change.submit,IT 运维,变更单,提交,write,POST,/it/change/submit,否,是,it:write,调用 it.change.cancel 或人工回滚并留痕,125,IT 服务中心,提交变更单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+it.change.approve,IT 运维,变更单,审批,approve,POST,/it/change/approve,是,否,it:write,审批不可自动回滚，需走人工复核与撤销流程,185,IT 服务中心,对变更单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+it.change.update,IT 运维,变更单,变更,write,POST,/it/change/update,否,否,it:write,调用 it.change.cancel 或人工回滚并留痕,389,IT 服务中心,变更变更单的指定字段（system_id、window）并记录变更原因与操作人，用于跨系统回填缺失信息。
+it.change.cancel,IT 运维,变更单,作废,write,POST,/it/change/cancel,否,是,it:write,调用 it.change.cancel 或人工回滚并留痕,382,IT 服务中心,作废变更单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+it.change.archive,IT 运维,变更单,归档,write,POST,/it/change/archive,否,否,it:write,调用 it.change.cancel 或人工回滚并留痕,298,IT 服务中心,将变更单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+it.change.reconcile,IT 运维,变更单,核对,read,POST,/it/change/reconcile,否,是,it:read,-,151,IT 服务中心,核对变更单与关联系统的数据一致性，返回差异明细与建议处理方式。
+it.change.calc,IT 运维,变更单,试算,read,POST,/it/change/calc,否,是,it:read,-,429,IT 服务中心,按规则与参数试算变更单相关金额或指标，返回结果与计算口径，不做任何写操作。
+it.change.export,IT 运维,变更单,导出,read,GET,/it/change/export,否,是,it:read,-,110,IT 服务中心,导出变更单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+it.change.notify,IT 运维,变更单,通知,write,POST,/it/change/notify,否,否,it:write,调用 it.change.cancel 或人工回滚并留痕,290,IT 服务中心,就变更单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+it.release.detail,IT 运维,发布单,详情,read,GET,/it/release/detail,否,是,it:read,-,216,IT 服务中心,按release_id获取发布单的完整详情，返回system_id、version及生效状态，用于流程中途补全上下文。
+it.release.query,IT 运维,发布单,查询,read,GET,/it/release/query,否,是,it:read,-,241,IT 服务中心,检索符合条件的发布单集合（system_id、version），返回主键与关键属性，供流程筛选与关联。
+it.release.validate,IT 运维,发布单,校验,read,POST,/it/release/validate,否,是,it:read,-,192,IT 服务中心,校验发布单是否满足IT 运维域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+it.release.create,IT 运维,发布单,创建,write,POST,/it/release/create,否,是,it:write,调用 it.release.cancel 或人工回滚并留痕,147,IT 服务中心,发起发布单，校验必填项后落库，返回主键与初始状态。
+it.release.submit,IT 运维,发布单,提交,write,POST,/it/release/submit,否,是,it:write,调用 it.release.cancel 或人工回滚并留痕,270,IT 服务中心,提交发布单进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+it.release.approve,IT 运维,发布单,审批,approve,POST,/it/release/approve,是,否,it:write,审批不可自动回滚，需走人工复核与撤销流程,413,IT 服务中心,对发布单执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+it.release.update,IT 运维,发布单,变更,write,POST,/it/release/update,否,否,it:write,调用 it.release.cancel 或人工回滚并留痕,109,IT 服务中心,变更发布单的指定字段（system_id、version）并记录变更原因与操作人，用于跨系统回填缺失信息。
+it.release.cancel,IT 运维,发布单,作废,write,POST,/it/release/cancel,否,是,it:write,调用 it.release.cancel 或人工回滚并留痕,497,IT 服务中心,作废发布单并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+it.release.archive,IT 运维,发布单,归档,write,POST,/it/release/archive,否,否,it:write,调用 it.release.cancel 或人工回滚并留痕,484,IT 服务中心,将发布单连同附件与审批记录归档，生成可追溯的档案号与证据链。
+it.release.reconcile,IT 运维,发布单,核对,read,POST,/it/release/reconcile,否,是,it:read,-,463,IT 服务中心,核对发布单与关联系统的数据一致性，返回差异明细与建议处理方式。
+it.release.calc,IT 运维,发布单,试算,read,POST,/it/release/calc,否,是,it:read,-,376,IT 服务中心,按规则与参数试算发布单相关金额或指标，返回结果与计算口径，不做任何写操作。
+it.release.export,IT 运维,发布单,导出,read,GET,/it/release/export,否,是,it:read,-,466,IT 服务中心,导出发布单的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+it.release.notify,IT 运维,发布单,通知,write,POST,/it/release/notify,否,否,it:write,调用 it.release.cancel 或人工回滚并留痕,122,IT 服务中心,就发布单相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+it.ci.detail,IT 运维,配置项,详情,read,GET,/it/ci/detail,否,是,it:read,-,276,IT 服务中心,读取配置项的权威记录（含ci_name、env），供跨系统比对与回填使用。
+it.ci.query,IT 运维,配置项,查询,read,GET,/it/ci/query,否,是,it:read,-,131,IT 服务中心,按条件分页查询IT 运维域下的配置项，支持ci_name、env过滤，返回列表与状态，用于取数与展示。
+it.ci.validate,IT 运维,配置项,校验,read,POST,/it/ci/validate,否,是,it:read,-,256,IT 服务中心,对配置项做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+it.ci.sync,IT 运维,配置项,同步,write,POST,/it/ci/sync,否,是,it:write,调用 it.ci.cancel 或人工回滚并留痕,290,IT 服务中心,从权威源同步配置项主数据，返回同步条数、冲突清单与版本号。
+it.ci.update,IT 运维,配置项,变更,write,POST,/it/ci/update,否,否,it:write,调用 it.ci.cancel 或人工回滚并留痕,494,IT 服务中心,变更配置项的指定字段（ci_name、env）并记录变更原因与操作人，用于跨系统回填缺失信息。
+it.ci.export,IT 运维,配置项,导出,read,GET,/it/ci/export,否,是,it:read,-,216,IT 服务中心,导出配置项的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+it.account.detail,IT 运维,账号,详情,read,GET,/it/account/detail,否,是,it:read,-,367,IT 服务中心,读取账号的权威记录（含employee_id、system_id），供跨系统比对与回填使用。
+it.account.query,IT 运维,账号,查询,read,GET,/it/account/query,否,是,it:read,-,222,IT 服务中心,按条件分页查询IT 运维域下的账号，支持employee_id、system_id过滤，返回列表与状态，用于取数与展示。
+it.account.validate,IT 运维,账号,校验,read,POST,/it/account/validate,否,是,it:read,-,316,IT 服务中心,对账号做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+it.account.create,IT 运维,账号,创建,write,POST,/it/account/create,否,是,it:write,调用 it.account.cancel 或人工回滚并留痕,152,IT 服务中心,创建一张账号，写入employee_id、system_id并登记幂等键，返回业务主键，供流程发起新事项。
+it.account.submit,IT 运维,账号,提交,write,POST,/it/account/submit,否,是,it:write,调用 it.account.cancel 或人工回滚并留痕,403,IT 服务中心,提交账号进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+it.account.approve,IT 运维,账号,审批,approve,POST,/it/account/approve,是,否,it:write,审批不可自动回滚，需走人工复核与撤销流程,104,IT 服务中心,对账号执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+it.account.update,IT 运维,账号,变更,write,POST,/it/account/update,否,否,it:write,调用 it.account.cancel 或人工回滚并留痕,87,IT 服务中心,变更账号的指定字段（employee_id、system_id）并记录变更原因与操作人，用于跨系统回填缺失信息。
+it.account.cancel,IT 运维,账号,作废,write,POST,/it/account/cancel,否,是,it:write,调用 it.account.cancel 或人工回滚并留痕,488,IT 服务中心,作废账号并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+it.account.archive,IT 运维,账号,归档,write,POST,/it/account/archive,否,否,it:write,调用 it.account.cancel 或人工回滚并留痕,306,IT 服务中心,将账号连同附件与审批记录归档，生成可追溯的档案号与证据链。
+it.account.reconcile,IT 运维,账号,核对,read,POST,/it/account/reconcile,否,是,it:read,-,443,IT 服务中心,核对账号与关联系统的数据一致性，返回差异明细与建议处理方式。
+it.account.calc,IT 运维,账号,试算,read,POST,/it/account/calc,否,是,it:read,-,346,IT 服务中心,按规则与参数试算账号相关金额或指标，返回结果与计算口径，不做任何写操作。
+it.account.export,IT 运维,账号,导出,read,GET,/it/account/export,否,是,it:read,-,250,IT 服务中心,导出账号的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+it.account.notify,IT 运维,账号,通知,write,POST,/it/account/notify,否,否,it:write,调用 it.account.cancel 或人工回滚并留痕,156,IT 服务中心,就账号相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+tax.invoice.detail,税务发票,税务发票,详情,read,GET,/tax/invoice/detail,否,是,tax:read,-,345,税务管理组,按invoice_no获取税务发票的完整详情，返回amount、tax_rate、status及生效状态，用于流程中途补全上下文。
+tax.invoice.query,税务发票,税务发票,查询,read,GET,/tax/invoice/query,否,是,tax:read,-,155,税务管理组,检索符合条件的税务发票集合（amount、tax_rate、status），返回主键与关键属性，供流程筛选与关联。
+tax.invoice.validate,税务发票,税务发票,校验,read,POST,/tax/invoice/validate,否,是,tax:read,-,348,税务管理组,校验税务发票是否满足税务发票域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+tax.invoice.create,税务发票,税务发票,创建,write,POST,/tax/invoice/create,否,是,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,400,税务管理组,发起税务发票，校验必填项后落库，返回主键与初始状态。
+tax.invoice.submit,税务发票,税务发票,提交,write,POST,/tax/invoice/submit,否,是,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,161,税务管理组,提交税务发票进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+tax.invoice.approve,税务发票,税务发票,审批,approve,POST,/tax/invoice/approve,是,否,tax:write,审批不可自动回滚，需走人工复核与撤销流程,126,税务管理组,对税务发票执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+tax.invoice.update,税务发票,税务发票,变更,write,POST,/tax/invoice/update,否,否,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,90,税务管理组,变更税务发票的指定字段（amount、tax_rate、status）并记录变更原因与操作人，用于跨系统回填缺失信息。
+tax.invoice.cancel,税务发票,税务发票,作废,write,POST,/tax/invoice/cancel,否,是,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,116,税务管理组,作废税务发票并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+tax.invoice.archive,税务发票,税务发票,归档,write,POST,/tax/invoice/archive,否,否,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,209,税务管理组,将税务发票连同附件与审批记录归档，生成可追溯的档案号与证据链。
+tax.invoice.reconcile,税务发票,税务发票,核对,read,POST,/tax/invoice/reconcile,否,是,tax:read,-,395,税务管理组,核对税务发票与关联系统的数据一致性，返回差异明细与建议处理方式。
+tax.invoice.calc,税务发票,税务发票,试算,read,POST,/tax/invoice/calc,否,是,tax:read,-,132,税务管理组,按规则与参数试算税务发票相关金额或指标，返回结果与计算口径，不做任何写操作。
+tax.invoice.export,税务发票,税务发票,导出,read,GET,/tax/invoice/export,否,是,tax:read,-,356,税务管理组,导出税务发票的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+tax.invoice.notify,税务发票,税务发票,通知,write,POST,/tax/invoice/notify,否,否,tax:write,调用 tax.invoice.cancel 或人工回滚并留痕,347,税务管理组,就税务发票相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+tax.billing.detail,税务发票,开票申请,详情,read,GET,/tax/billing/detail,否,是,tax:read,-,171,税务管理组,读取开票申请的权威记录（含customer_id、amount），供跨系统比对与回填使用。
+tax.billing.query,税务发票,开票申请,查询,read,GET,/tax/billing/query,否,是,tax:read,-,80,税务管理组,按条件分页查询税务发票域下的开票申请，支持customer_id、amount过滤，返回列表与状态，用于取数与展示。
+tax.billing.validate,税务发票,开票申请,校验,read,POST,/tax/billing/validate,否,是,tax:read,-,361,税务管理组,对开票申请做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+tax.billing.create,税务发票,开票申请,创建,write,POST,/tax/billing/create,否,是,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,381,税务管理组,创建一张开票申请，写入customer_id、amount并登记幂等键，返回业务主键，供流程发起新事项。
+tax.billing.submit,税务发票,开票申请,提交,write,POST,/tax/billing/submit,否,是,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,365,税务管理组,提交开票申请进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+tax.billing.approve,税务发票,开票申请,审批,approve,POST,/tax/billing/approve,是,否,tax:write,审批不可自动回滚，需走人工复核与撤销流程,294,税务管理组,对开票申请执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+tax.billing.update,税务发票,开票申请,变更,write,POST,/tax/billing/update,否,否,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,214,税务管理组,变更开票申请的指定字段（customer_id、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+tax.billing.cancel,税务发票,开票申请,作废,write,POST,/tax/billing/cancel,否,是,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,468,税务管理组,作废开票申请并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+tax.billing.archive,税务发票,开票申请,归档,write,POST,/tax/billing/archive,否,否,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,392,税务管理组,将开票申请连同附件与审批记录归档，生成可追溯的档案号与证据链。
+tax.billing.reconcile,税务发票,开票申请,核对,read,POST,/tax/billing/reconcile,否,是,tax:read,-,82,税务管理组,核对开票申请与关联系统的数据一致性，返回差异明细与建议处理方式。
+tax.billing.calc,税务发票,开票申请,试算,read,POST,/tax/billing/calc,否,是,tax:read,-,377,税务管理组,按规则与参数试算开票申请相关金额或指标，返回结果与计算口径，不做任何写操作。
+tax.billing.export,税务发票,开票申请,导出,read,GET,/tax/billing/export,否,是,tax:read,-,191,税务管理组,导出开票申请的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+tax.billing.notify,税务发票,开票申请,通知,write,POST,/tax/billing/notify,否,否,tax:write,调用 tax.billing.cancel 或人工回滚并留痕,177,税务管理组,就开票申请相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+tax.verification.detail,税务发票,发票认证,详情,read,GET,/tax/verification/detail,否,是,tax:read,-,439,税务管理组,按verification_id获取发票认证的完整详情，返回invoice_no、result及生效状态，用于流程中途补全上下文。
+tax.verification.query,税务发票,发票认证,查询,read,GET,/tax/verification/query,否,是,tax:read,-,261,税务管理组,检索符合条件的发票认证集合（invoice_no、result），返回主键与关键属性，供流程筛选与关联。
+tax.verification.validate,税务发票,发票认证,校验,read,POST,/tax/verification/validate,否,是,tax:read,-,107,税务管理组,校验发票认证是否满足税务发票域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+tax.verification.create,税务发票,发票认证,创建,write,POST,/tax/verification/create,否,是,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,91,税务管理组,发起发票认证，校验必填项后落库，返回主键与初始状态。
+tax.verification.submit,税务发票,发票认证,提交,write,POST,/tax/verification/submit,否,是,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,164,税务管理组,提交发票认证进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+tax.verification.approve,税务发票,发票认证,审批,approve,POST,/tax/verification/approve,是,否,tax:write,审批不可自动回滚，需走人工复核与撤销流程,122,税务管理组,对发票认证执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+tax.verification.update,税务发票,发票认证,变更,write,POST,/tax/verification/update,否,否,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,344,税务管理组,变更发票认证的指定字段（invoice_no、result）并记录变更原因与操作人，用于跨系统回填缺失信息。
+tax.verification.cancel,税务发票,发票认证,作废,write,POST,/tax/verification/cancel,否,是,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,175,税务管理组,作废发票认证并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+tax.verification.archive,税务发票,发票认证,归档,write,POST,/tax/verification/archive,否,否,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,430,税务管理组,将发票认证连同附件与审批记录归档，生成可追溯的档案号与证据链。
+tax.verification.reconcile,税务发票,发票认证,核对,read,POST,/tax/verification/reconcile,否,是,tax:read,-,229,税务管理组,核对发票认证与关联系统的数据一致性，返回差异明细与建议处理方式。
+tax.verification.calc,税务发票,发票认证,试算,read,POST,/tax/verification/calc,否,是,tax:read,-,171,税务管理组,按规则与参数试算发票认证相关金额或指标，返回结果与计算口径，不做任何写操作。
+tax.verification.export,税务发票,发票认证,导出,read,GET,/tax/verification/export,否,是,tax:read,-,490,税务管理组,导出发票认证的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+tax.verification.notify,税务发票,发票认证,通知,write,POST,/tax/verification/notify,否,否,tax:write,调用 tax.verification.cancel 或人工回滚并留痕,363,税务管理组,就发票认证相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+tax.deduction.detail,税务发票,进项抵扣,详情,read,GET,/tax/deduction/detail,否,是,tax:read,-,251,税务管理组,读取进项抵扣的权威记录（含period、amount），供跨系统比对与回填使用。
+tax.deduction.query,税务发票,进项抵扣,查询,read,GET,/tax/deduction/query,否,是,tax:read,-,198,税务管理组,按条件分页查询税务发票域下的进项抵扣，支持period、amount过滤，返回列表与状态，用于取数与展示。
+tax.deduction.validate,税务发票,进项抵扣,校验,read,POST,/tax/deduction/validate,否,是,tax:read,-,317,税务管理组,对进项抵扣做规则体检，输出不合规项与建议处理方式，不产生写副作用。
+tax.deduction.create,税务发票,进项抵扣,创建,write,POST,/tax/deduction/create,否,是,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,286,税务管理组,创建一张进项抵扣，写入period、amount并登记幂等键，返回业务主键，供流程发起新事项。
+tax.deduction.submit,税务发票,进项抵扣,提交,write,POST,/tax/deduction/submit,否,是,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,186,税务管理组,提交进项抵扣进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+tax.deduction.approve,税务发票,进项抵扣,审批,approve,POST,/tax/deduction/approve,是,否,tax:write,审批不可自动回滚，需走人工复核与撤销流程,151,税务管理组,对进项抵扣执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+tax.deduction.update,税务发票,进项抵扣,变更,write,POST,/tax/deduction/update,否,否,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,260,税务管理组,变更进项抵扣的指定字段（period、amount）并记录变更原因与操作人，用于跨系统回填缺失信息。
+tax.deduction.cancel,税务发票,进项抵扣,作废,write,POST,/tax/deduction/cancel,否,是,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,412,税务管理组,作废进项抵扣并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+tax.deduction.archive,税务发票,进项抵扣,归档,write,POST,/tax/deduction/archive,否,否,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,263,税务管理组,将进项抵扣连同附件与审批记录归档，生成可追溯的档案号与证据链。
+tax.deduction.reconcile,税务发票,进项抵扣,核对,read,POST,/tax/deduction/reconcile,否,是,tax:read,-,254,税务管理组,核对进项抵扣与关联系统的数据一致性，返回差异明细与建议处理方式。
+tax.deduction.calc,税务发票,进项抵扣,试算,read,POST,/tax/deduction/calc,否,是,tax:read,-,358,税务管理组,按规则与参数试算进项抵扣相关金额或指标，返回结果与计算口径，不做任何写操作。
+tax.deduction.export,税务发票,进项抵扣,导出,read,GET,/tax/deduction/export,否,是,tax:read,-,250,税务管理组,导出进项抵扣的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+tax.deduction.notify,税务发票,进项抵扣,通知,write,POST,/tax/deduction/notify,否,否,tax:write,调用 tax.deduction.cancel 或人工回滚并留痕,209,税务管理组,就进项抵扣相关事项向指定接收人发送通知（站内信/IM），返回消息回执。
+tax.declaration.detail,税务发票,纳税申报,详情,read,GET,/tax/declaration/detail,否,是,tax:read,-,99,税务管理组,按declaration_id获取纳税申报的完整详情，返回period、tax_type及生效状态，用于流程中途补全上下文。
+tax.declaration.query,税务发票,纳税申报,查询,read,GET,/tax/declaration/query,否,是,tax:read,-,230,税务管理组,检索符合条件的纳税申报集合（period、tax_type），返回主键与关键属性，供流程筛选与关联。
+tax.declaration.validate,税务发票,纳税申报,校验,read,POST,/tax/declaration/validate,否,是,tax:read,-,401,税务管理组,校验纳税申报是否满足税务发票域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+tax.declaration.create,税务发票,纳税申报,创建,write,POST,/tax/declaration/create,否,是,tax:write,调用 tax.declaration.cancel 或人工回滚并留痕,465,税务管理组,发起纳税申报，校验必填项后落库，返回主键与初始状态。
+tax.declaration.submit,税务发票,纳税申报,提交,write,POST,/tax/declaration/submit,否,是,tax:write,调用 tax.declaration.cancel 或人工回滚并留痕,411,税务管理组,提交纳税申报进入审批或下游处理，返回受理状态与流水号；重复提交按幂等键返回同一结果。
+tax.declaration.approve,税务发票,纳税申报,审批,approve,POST,/tax/declaration/approve,是,否,tax:write,审批不可自动回滚，需走人工复核与撤销流程,145,税务管理组,对纳税申报执行审批动作（通过/驳回/加签），需人工确认，返回审批状态与意见并全程留痕。
+tax.declaration.update,税务发票,纳税申报,变更,write,POST,/tax/declaration/update,否,否,tax:write,调用 tax.declaration.cancel 或人工回滚并留痕,232,税务管理组,变更纳税申报的指定字段（period、tax_type）并记录变更原因与操作人，用于跨系统回填缺失信息。
+tax.declaration.cancel,税务发票,纳税申报,作废,write,POST,/tax/declaration/cancel,否,是,tax:write,调用 tax.declaration.cancel 或人工回滚并留痕,189,税务管理组,作废纳税申报并释放其占用的预算或资源，返回撤销结果与释放明细，通常作为失败补偿动作。
+common.project_master.detail,主数据与协同,项目主数据,详情,read,GET,/common/project_master/detail,否,是,common:read,-,149,数据与平台组,按项目号获取项目主数据：项目名称、负责人、所属成本中心、预算科目与生效状态。费控本地缺字段时以 ERP-B 为权威源读取，返回中标注 authority。
+common.project_master.query,主数据与协同,项目主数据,查询,read,GET,/common/project_master/query,否,是,common:read,-,240,数据与平台组,按项目名称或负责人检索项目主数据列表，返回项目号、成本中心、预算科目与状态。
+common.project_master.update,主数据与协同,项目主数据,变更,write,POST,/common/project_master/update,否,否,common:write,调用 common.project_master.cancel 或人工回滚并留痕,208,数据与平台组,回填项目的成本中心与预算科目：写入费控本地主数据并记录变更原因与操作人；跨系统回填属于跨部门变更，需先取得审批。
+common.cc_master.detail,主数据与协同,成本中心主数据,详情,read,GET,/common/cc_master/detail,否,是,common:read,-,463,数据与平台组,按成本中心编码获取详情：名称、所属公司代码、负责人与生效状态。
+common.approval.query,主数据与协同,审批实例,查询,read,GET,/common/approval/query,否,是,common:read,-,288,数据与平台组,查询审批实例当前状态：返回待办人、已等待时长、各节点状态与审批意见；状态为 pending 表示仍需人工处理，approved 才可继续。
+common.approval.create,主数据与协同,审批实例,创建,write,POST,/common/approval/create,否,是,common:write,调用 common.approval.cancel 或人工回滚并留痕,408,数据与平台组,发起跨部门审批实例：指定业务对象与审批链（如项目经理→财务BP），返回审批实例号与待办人；同一业务对象重复发起按幂等返回已有实例。
+common.approval.urge,主数据与协同,审批实例,催办,write,POST,/common/approval/urge,否,否,common:write,调用 common.approval.cancel 或人工回滚并留痕,374,数据与平台组,对审批实例的当前待办人催办：level=1 催办当前节点，level=2 升级至上级审批人；返回催办对象与级别。
+common.approval.cancel,主数据与协同,审批实例,作废,write,POST,/common/approval/cancel,否,是,common:write,调用 common.approval.cancel 或人工回滚并留痕,482,数据与平台组,撤销审批实例并通知各节点，用于流程终止或业务取消后的清理。
+common.notify.create,主数据与协同,消息通知,创建,write,POST,/common/notify/create,否,是,common:write,调用 common.notify.cancel 或人工回滚并留痕,188,数据与平台组,向指定接收人发送业务通知（IM/站内信）：返回消息回执；用于告知申请人补件、审批结果或流程进展。
+common.org_master.detail,主数据与协同,组织主数据,详情,read,GET,/common/org_master/detail,否,是,common:read,-,366,数据与平台组,按org_id获取组织主数据的完整详情，返回org_name、erp_code及生效状态，用于流程中途补全上下文。
+common.org_master.query,主数据与协同,组织主数据,查询,read,GET,/common/org_master/query,否,是,common:read,-,125,数据与平台组,检索符合条件的组织主数据集合（org_name、erp_code），返回主键与关键属性，供流程筛选与关联。
+common.org_master.validate,主数据与协同,组织主数据,校验,read,POST,/common/org_master/validate,否,是,common:read,-,256,数据与平台组,校验组织主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.org_master.sync,主数据与协同,组织主数据,同步,write,POST,/common/org_master/sync,否,是,common:write,调用 common.org_master.cancel 或人工回滚并留痕,98,数据与平台组,从权威源同步组织主数据主数据，返回同步条数、冲突清单与版本号。
+common.org_master.update,主数据与协同,组织主数据,变更,write,POST,/common/org_master/update,否,否,common:write,调用 common.org_master.cancel 或人工回滚并留痕,435,数据与平台组,变更组织主数据的指定字段（org_name、erp_code）并记录变更原因与操作人，用于跨系统回填缺失信息。
+common.org_master.export,主数据与协同,组织主数据,导出,read,GET,/common/org_master/export,否,是,common:read,-,188,数据与平台组,导出组织主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.account_master.detail,主数据与协同,科目主数据,详情,read,GET,/common/account_master/detail,否,是,common:read,-,451,数据与平台组,按account_code获取科目主数据的完整详情，返回account_name、erp_code及生效状态，用于流程中途补全上下文。
+common.account_master.query,主数据与协同,科目主数据,查询,read,GET,/common/account_master/query,否,是,common:read,-,248,数据与平台组,检索符合条件的科目主数据集合（account_name、erp_code），返回主键与关键属性，供流程筛选与关联。
+common.account_master.validate,主数据与协同,科目主数据,校验,read,POST,/common/account_master/validate,否,是,common:read,-,229,数据与平台组,校验科目主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.account_master.sync,主数据与协同,科目主数据,同步,write,POST,/common/account_master/sync,否,是,common:write,调用 common.account_master.cancel 或人工回滚并留痕,309,数据与平台组,从权威源同步科目主数据主数据，返回同步条数、冲突清单与版本号。
+common.account_master.update,主数据与协同,科目主数据,变更,write,POST,/common/account_master/update,否,否,common:write,调用 common.account_master.cancel 或人工回滚并留痕,92,数据与平台组,变更科目主数据的指定字段（account_name、erp_code）并记录变更原因与操作人，用于跨系统回填缺失信息。
+common.account_master.export,主数据与协同,科目主数据,导出,read,GET,/common/account_master/export,否,是,common:read,-,478,数据与平台组,导出科目主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.vendor_master.detail,主数据与协同,供应商主数据,详情,read,GET,/common/vendor_master/detail,否,是,common:read,-,452,数据与平台组,按vendor_id获取供应商主数据的完整详情，返回vendor_name、erp_code及生效状态，用于流程中途补全上下文。
+common.vendor_master.query,主数据与协同,供应商主数据,查询,read,GET,/common/vendor_master/query,否,是,common:read,-,155,数据与平台组,检索符合条件的供应商主数据集合（vendor_name、erp_code），返回主键与关键属性，供流程筛选与关联。
+common.vendor_master.validate,主数据与协同,供应商主数据,校验,read,POST,/common/vendor_master/validate,否,是,common:read,-,331,数据与平台组,校验供应商主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.vendor_master.sync,主数据与协同,供应商主数据,同步,write,POST,/common/vendor_master/sync,否,是,common:write,调用 common.vendor_master.cancel 或人工回滚并留痕,106,数据与平台组,从权威源同步供应商主数据主数据，返回同步条数、冲突清单与版本号。
+common.vendor_master.update,主数据与协同,供应商主数据,变更,write,POST,/common/vendor_master/update,否,否,common:write,调用 common.vendor_master.cancel 或人工回滚并留痕,204,数据与平台组,变更供应商主数据的指定字段（vendor_name、erp_code）并记录变更原因与操作人，用于跨系统回填缺失信息。
+common.vendor_master.export,主数据与协同,供应商主数据,导出,read,GET,/common/vendor_master/export,否,是,common:read,-,105,数据与平台组,导出供应商主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.customer_master.detail,主数据与协同,客户主数据,详情,read,GET,/common/customer_master/detail,否,是,common:read,-,119,数据与平台组,按customer_id获取客户主数据的完整详情，返回customer_name、erp_code及生效状态，用于流程中途补全上下文。
+common.customer_master.query,主数据与协同,客户主数据,查询,read,GET,/common/customer_master/query,否,是,common:read,-,363,数据与平台组,检索符合条件的客户主数据集合（customer_name、erp_code），返回主键与关键属性，供流程筛选与关联。
+common.customer_master.validate,主数据与协同,客户主数据,校验,read,POST,/common/customer_master/validate,否,是,common:read,-,308,数据与平台组,校验客户主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.customer_master.sync,主数据与协同,客户主数据,同步,write,POST,/common/customer_master/sync,否,是,common:write,调用 common.customer_master.cancel 或人工回滚并留痕,133,数据与平台组,从权威源同步客户主数据主数据，返回同步条数、冲突清单与版本号。
+common.customer_master.update,主数据与协同,客户主数据,变更,write,POST,/common/customer_master/update,否,否,common:write,调用 common.customer_master.cancel 或人工回滚并留痕,393,数据与平台组,变更客户主数据的指定字段（customer_name、erp_code）并记录变更原因与操作人，用于跨系统回填缺失信息。
+common.customer_master.export,主数据与协同,客户主数据,导出,read,GET,/common/customer_master/export,否,是,common:read,-,333,数据与平台组,导出客户主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.project_master.validate,主数据与协同,项目主数据,校验,read,POST,/common/project_master/validate,否,是,common:read,-,98,数据与平台组,校验项目主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.project_master.sync,主数据与协同,项目主数据,同步,write,POST,/common/project_master/sync,否,是,common:write,调用 common.project_master.cancel 或人工回滚并留痕,398,数据与平台组,从权威源同步项目主数据主数据，返回同步条数、冲突清单与版本号。
+common.project_master.export,主数据与协同,项目主数据,导出,read,GET,/common/project_master/export,否,是,common:read,-,145,数据与平台组,导出项目主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.material_master.detail,主数据与协同,物料主数据,详情,read,GET,/common/material_master/detail,否,是,common:read,-,431,数据与平台组,按material_code获取物料主数据的完整详情，返回material_name、uom及生效状态，用于流程中途补全上下文。
+common.material_master.query,主数据与协同,物料主数据,查询,read,GET,/common/material_master/query,否,是,common:read,-,226,数据与平台组,检索符合条件的物料主数据集合（material_name、uom），返回主键与关键属性，供流程筛选与关联。
+common.material_master.validate,主数据与协同,物料主数据,校验,read,POST,/common/material_master/validate,否,是,common:read,-,433,数据与平台组,校验物料主数据是否满足主数据与协同域的业务规则（完整性、一致性、时效性），返回通过标记与问题清单，作为提交前闸门。
+common.material_master.sync,主数据与协同,物料主数据,同步,write,POST,/common/material_master/sync,否,是,common:write,调用 common.material_master.cancel 或人工回滚并留痕,496,数据与平台组,从权威源同步物料主数据主数据，返回同步条数、冲突清单与版本号。
+common.material_master.update,主数据与协同,物料主数据,变更,write,POST,/common/material_master/update,否,否,common:write,调用 common.material_master.cancel 或人工回滚并留痕,360,数据与平台组,变更物料主数据的指定字段（material_name、uom）并记录变更原因与操作人，用于跨系统回填缺失信息。
+common.material_master.export,主数据与协同,物料主数据,导出,read,GET,/common/material_master/export,否,是,common:read,-,486,数据与平台组,导出物料主数据的结构化数据（CSV/JSON），用于对账、审计与离线分析。
+common.employee_master.detail,主数据与协同,员工主数据,详情,read,GET,/common/employee_master/detail,否,是,common:read,-,424,数据与平台组,按employee_id获取员工主数据的完整详情，返回name、org_id及生效状态，用于流程中途补全上下文。
+common.employee_master.query,主数据与协同,员工主数据,查询,read,GET,/common/employee_master/query,否,是,common:read,-,258,数据与平台组,检索符合条件的员工主数据集合（name、org_id），返回主键与关键属性，供流程筛选与关联。

@@ -1,0 +1,510 @@
+[
+  {
+    "id": "erpv.vendor.getVendor",
+    "name": "getVendor",
+    "domain": "erpv",
+    "domain_cn": "供应商",
+    "object": "vendor",
+    "object_key": "vendor",
+    "action": "getVendor",
+    "action_cn": "getVendor",
+    "title": "查供应商详情",
+    "desc": "查供应商详情",
+    "method": "GET",
+    "path": "/vendor/{vendor_id}",
+    "risk": "read",
+    "needs_human": false,
+    "idempotent": true,
+    "scopes": [
+      "erpv:read"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "desc": "vendor_id（系统主键）",
+          "example": "VND-100001",
+          "placeholder": true,
+          "pattern": "^VND-\\d{6}$",
+          "required": true
+        }
+      },
+      "required": [
+        "vendor_id"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "erpv"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "采购共享中心",
+    "version": "v1",
+    "deprecated": false,
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "openapi",
+    "spec_placeholder_example": [
+      "vendor_id"
+    ]
+  },
+  {
+    "id": "erpv.vendor.createSettlement",
+    "name": "createSettlement",
+    "domain": "erpv",
+    "domain_cn": "供应商",
+    "object": "vendor",
+    "object_key": "vendor",
+    "action": "createSettlement",
+    "action_cn": "createSettlement",
+    "title": "发起供应商结算",
+    "desc": "发起供应商结算",
+    "method": "POST",
+    "path": "/vendor/{vendor_id}/settle",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "erpv:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$",
+          "example": "2026-11",
+          "desc": "结算期间",
+          "required": true
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "format": "money",
+          "example": 3380,
+          "desc": "结算金额",
+          "required": true
+        },
+        "invoice_no": {
+          "type": "string",
+          "desc": "invoice_no（系统主键）",
+          "example": "INV-0001",
+          "placeholder": true,
+          "pattern": "^INV-\\d{4}$",
+          "required": false
+        },
+        "remark": {
+          "type": "string",
+          "example": "按财务共享中心要求补齐",
+          "desc": "备注",
+          "required": false
+        },
+        "vendor_id": {
+          "type": "string",
+          "desc": "vendor_id（系统主键）",
+          "example": "VND-100001",
+          "placeholder": true,
+          "pattern": "^VND-\\d{6}$",
+          "required": true
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "amount",
+        "period",
+        "reason",
+        "vendor_id"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "erpv"
+    },
+    "compensation": "人工回滚并留痕",
+    "sla_ms": 500,
+    "owner": "采购共享中心",
+    "version": "v1",
+    "deprecated": false,
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "openapi",
+    "spec_placeholder_example": [
+      "invoice_no",
+      "vendor_id"
+    ]
+  },
+  {
+    "id": "erpv.vendor.approveVendor",
+    "name": "approveVendor",
+    "domain": "erpv",
+    "domain_cn": "供应商",
+    "object": "vendor",
+    "object_key": "vendor",
+    "action": "approveVendor",
+    "action_cn": "approveVendor",
+    "title": "供应商准入审批",
+    "desc": "供应商准入审批",
+    "method": "POST",
+    "path": "/vendor/approve",
+    "risk": "approve",
+    "needs_human": true,
+    "idempotent": false,
+    "scopes": [
+      "erpv:approve"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "desc": "vendor_id（系统主键）",
+          "example": "VND-100001",
+          "placeholder": true,
+          "pattern": "^VND-\\d{6}$",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "erpv"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "采购共享中心",
+    "version": "v1",
+    "deprecated": false,
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "openapi",
+    "spec_placeholder_example": [
+      "vendor_id"
+    ]
+  },
+  {
+    "id": "flow_127001_0.api.ask",
+    "name": "ask",
+    "domain": "flow_127001_0",
+    "domain_cn": "流量发现 127.0.0.1:0",
+    "object": "api",
+    "object_key": "api",
+    "action": "ask",
+    "action_cn": "ask",
+    "title": "api·ask",
+    "desc": "来自真实流量的路径模板（样本 1 次，状态 200）",
+    "method": "POST",
+    "path": "/api/ask",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "flow_127001_0:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "reset": {
+          "type": "string",
+          "example": "待填",
+          "placeholder": true,
+          "desc": "来自流量 query 参数（示例值待补）（格式未登记，示例为占位）（格式未登记，示例为占位）（格式未登记，示例为占位）",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "flow_127001_0"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "资产发现",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": [
+      "reset"
+    ]
+  },
+  {
+    "id": "led_127001_8099.api.post_reset",
+    "name": "post_reset",
+    "domain": "led_127001_8099",
+    "domain_cn": "台账接入 127.0.0.1:8099",
+    "object": "api",
+    "object_key": "api",
+    "action": "post_reset",
+    "action_cn": "post_reset",
+    "title": "8099 演示接口",
+    "desc": "来自资产台账（证据 js，样本 无）",
+    "method": "POST",
+    "path": "/api/reset",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "led_127001_8099:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "led_127001_8099"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "演示组",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": []
+  },
+  {
+    "id": "led_127001_8099.api.post_ask",
+    "name": "post_ask",
+    "domain": "led_127001_8099",
+    "domain_cn": "台账接入 127.0.0.1:8099",
+    "object": "api",
+    "object_key": "api",
+    "action": "post_ask",
+    "action_cn": "post_ask",
+    "title": "8099 演示接口",
+    "desc": "来自资产台账（证据 js，样本 无）",
+    "method": "POST",
+    "path": "/api/ask",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "led_127001_8099:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "led_127001_8099"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "演示组",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": []
+  },
+  {
+    "id": "led_127001_8099.api.get_last",
+    "name": "get_last",
+    "domain": "led_127001_8099",
+    "domain_cn": "台账接入 127.0.0.1:8099",
+    "object": "api",
+    "object_key": "api",
+    "action": "get_last",
+    "action_cn": "get_last",
+    "title": "8099 演示接口",
+    "desc": "来自资产台账（证据 js，样本 无）",
+    "method": "GET",
+    "path": "/api/last",
+    "risk": "read",
+    "needs_human": false,
+    "idempotent": true,
+    "scopes": [
+      "led_127001_8099:read"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "led_127001_8099"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "演示组",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": []
+  },
+  {
+    "id": "led_127001_flow.api.post_ask",
+    "name": "post_ask",
+    "domain": "led_127001_flow",
+    "domain_cn": "台账接入 127.0.0.1:flow",
+    "object": "api",
+    "object_key": "api",
+    "action": "post_ask",
+    "action_cn": "post_ask",
+    "title": "8099 演示接口",
+    "desc": "来自资产台账（证据 traffic，样本 200×1）",
+    "method": "POST",
+    "path": "/api/ask",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "led_127001_flow:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "reset": {
+          "type": "string",
+          "example": "待填",
+          "placeholder": true,
+          "desc": "流量里出现过的 query 参数（格式未登记，示例为占位）（格式未登记，示例为占位）（格式未登记，示例为占位）",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "led_127001_flow"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "演示组",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": [
+      "reset"
+    ]
+  },
+  {
+    "id": "led_1921681020_8080.wms.post_create",
+    "name": "post_create",
+    "domain": "led_1921681020_8080",
+    "domain_cn": "台账接入 192.168.10.20:8080",
+    "object": "wms",
+    "object_key": "wms",
+    "action": "post_create",
+    "action_cn": "post_create",
+    "title": "入库单创建",
+    "desc": "来自资产台账（证据 人工，样本 无）",
+    "method": "POST",
+    "path": "/wms/inbound/create",
+    "risk": "write",
+    "needs_human": false,
+    "idempotent": false,
+    "scopes": [
+      "led_1921681020_8080:write"
+    ],
+    "params": {
+      "type": "object",
+      "properties": {
+        "sku,qty": {
+          "type": "string",
+          "example": "待填",
+          "placeholder": true,
+          "desc": "流量里出现过的 query 参数（格式未登记，示例为占位）（格式未登记，示例为占位）（格式未登记，示例为占位）",
+          "required": false
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "example": "项目成本需归属到华东渠道拓展，补充成本中心",
+          "desc": "操作原因，写操作必填",
+          "required": true
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "returns": {
+      "ok": true,
+      "data": "对象或列表",
+      "source": "led_1921681020_8080"
+    },
+    "compensation": null,
+    "sla_ms": 500,
+    "owner": "仓储组",
+    "version": "v1",
+    "params_version": "v2",
+    "spec_missing_example": [],
+    "source_kind": "form",
+    "spec_placeholder_example": [
+      "sku,qty"
+    ]
+  }
+]

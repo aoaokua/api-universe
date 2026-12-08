@@ -1,0 +1,47 @@
+{
+ "providers": {
+  "local-4b": {
+   "kind": "ollama",
+   "base_url": "http://127.0.0.1:11435",
+   "model": "SparkLLM/Spark-X2.6-4B:q4_k_m",
+   "num_ctx": 32768,
+   "think": false,
+   "timeout": 120
+  },
+  "dashscope": {
+   "kind": "openai",
+   "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+   "model": "qwen-plus",
+   "api_key_env": "DASHSCOPE_API_KEY"
+  },
+  "deepseek": {
+   "kind": "openai",
+   "base_url": "https://api.deepseek.com/v1",
+   "model": "deepseek-chat",
+   "api_key_env": "DEEPSEEK_API_KEY"
+  },
+  "openai": {
+   "kind": "openai",
+   "base_url": "https://api.openai.com/v1",
+   "model": "gpt-4o-mini",
+   "api_key_env": "OPENAI_API_KEY"
+  },
+  "claude": {
+   "kind": "anthropic",
+   "base_url": "https://api.anthropic.com",
+   "model": "claude-sonnet-4",
+   "api_key_env": "ANTHROPIC_API_KEY"
+  },
+  "gemini": {
+   "kind": "gemini",
+   "base_url": "https://generativelanguage.googleapis.com/v1beta",
+   "model": "gemini-2.5-flash",
+   "api_key_env": "GEMINI_API_KEY"
+  }
+ },
+ "roles": {
+  "planner": "local-4b",
+  "rank": "local-4b",
+  "retro": "local-4b"
+ }
+}

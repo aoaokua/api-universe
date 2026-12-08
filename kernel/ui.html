@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kernel · 编排服务台</title>
+<style>
+:root{
+  --bg:#0a0912;--panel:rgba(24,21,44,.72);--panel2:rgba(30,26,54,.86);--line:rgba(150,140,230,.13);
+  --tx:#eceaf9;--tx2:#9b97bb;--tx3:#6b6794;
+  --acc:#8b7cf6;--acc2:#7ee7c7;--warn:#ffc27a;--bad:#ff7d92;--ok:#7ee7c7;--r:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tx);background:#0a0912;
+ background-image:
+   radial-gradient(900px 540px at 50% -20%, #241a4d 0%, rgba(36,26,77,0) 64%),
+   radial-gradient(760px 460px at 88% 4%, #1a1544 0%, rgba(26,21,64,0) 62%),
+   radial-gradient(700px 500px at 6% 92%, #14112c 0%, rgba(20,17,44,0) 60%);
+ background-attachment:fixed;
+ font:14px/1.65 -apple-system,"Segoe UI","PingFang SC",system-ui,sans-serif;
+ -webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+ background-image:
+  radial-gradient(1px 1px at 24px 36px, rgba(255,255,255,.34), transparent 1px),
+  radial-gradient(1px 1px at 96px 108px, rgba(255,255,255,.22), transparent 1px),
+  radial-gradient(1px 1px at 158px 62px, rgba(255,255,255,.16), transparent 1px),
+  radial-gradient(1px 1px at 62px 148px, rgba(190,180,255,.2), transparent 1px);
+ background-size:210px 210px}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 24px 72px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:26px}
+h1{margin:0;font-size:23px;letter-spacing:.2px;font-weight:600}
+h1 span{color:var(--acc);font-weight:400}
+.sub{color:var(--tx3);font-size:12px;margin-top:7px;letter-spacing:.3px}
+.pills{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.pill{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:999px;
+ padding:5px 12px;font-size:12px;color:var(--tx3);letter-spacing:.3px}
+.pill b{color:var(--tx);font-weight:600;margin-left:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.018));
+ border:1px solid var(--line);border-radius:var(--r);padding:19px 19px 16px;
+ box-shadow:0 16px 40px rgba(6,4,18,.5), inset 0 1px 0 rgba(255,255,255,.05)}
+.card h2{margin:0 0 4px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
+.card h2 i{width:5px;height:5px;border-radius:5px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.card p.hint{margin:0 0 14px;color:var(--tx3);font-size:12px;line-height:1.75}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--tx);background:rgba(255,255,255,.045);
+ border:1px solid var(--line);border-radius:11px;padding:8px 11px;outline:none;transition:.16s}
+input:focus,select:focus,textarea:focus{border-color:rgba(139,124,246,.6);
+ box-shadow:0 0 0 3px rgba(139,124,246,.12)}
+input::placeholder,textarea::placeholder{color:#565277}
+textarea{width:100%;min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.6}
+button{cursor:pointer}
+button:hover{border-color:rgba(139,124,246,.42);background:rgba(255,255,255,.075)}
+.b1{background:linear-gradient(180deg,#8a76f8,#6344db);border-color:rgba(170,150,255,.55);color:#fff;
+ box-shadow:0 8px 22px rgba(99,68,219,.32);font-weight:500}
+.b1:hover{background:linear-gradient(180deg,#9c8bff,#7052e8);border-color:rgba(190,175,255,.7)}
+.b2{background:rgba(255,255,255,.06);color:#dcd8f4}
+.b3{background:transparent;color:var(--tx2);border-color:rgba(150,140,230,.16)}
+.b3:hover{color:var(--tx);border-color:rgba(139,124,246,.34)}
+.sm{padding:4px 10px;font-size:12px;border-radius:9px;line-height:1.5}
+.del{background:transparent;color:#7a7599;border:1px solid transparent;border-radius:8px;
+ padding:2px 7px;font-size:12px;line-height:1.4}
+.del:hover{color:var(--bad);border-color:rgba(255,125,146,.35);background:rgba(255,125,146,.08)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+th,td{text-align:left;padding:9px 9px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top;white-space:nowrap}
+td.nw{white-space:normal;min-width:200px}
+th{color:#7b77a4;font-weight:500;font-size:10.5px;letter-spacing:.14em;border-bottom:1px solid rgba(150,140,230,.18)}
+tbody tr:hover td{background:rgba(139,124,246,.05)}
+td.mono{font-family:ui-monospace,Consolas,monospace;color:#bdb8e2}
+.tag{display:inline-block;padding:1px 8px;border-radius:7px;font-size:11px;border:1px solid;
+ letter-spacing:.2px}
+.t-openapi{color:#a9b6ff;border-color:rgba(110,140,255,.4);background:rgba(90,120,255,.1)}
+.t-wsdl{color:#ffca8f;border-color:rgba(255,180,90,.32);background:rgba(255,170,60,.08)}
+.t-graphql{color:#d5adff;border-color:rgba(190,130,255,.34);background:rgba(170,110,255,.09)}
+.t-json{color:#7ee7c7;border-color:rgba(90,220,190,.32);background:rgba(60,220,190,.08)}
+.t-web{color:#a3a0c4;border-color:rgba(160,155,210,.22);background:rgba(160,155,210,.06)}
+.t-db,.t-mq,.t-grpc,.t-unknown{color:#9a96bb;border-color:rgba(160,155,210,.18);background:rgba(160,155,210,.05)}
+.msg{margin-top:10px;font-size:12.5px;color:var(--tx2);word-break:break-all}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:12px;color:var(--tx2);margin-top:8px}
+.kv b{color:var(--tx3);font-weight:500}
+.sec-title{display:flex;align-items:center;gap:12px;margin:32px 0 14px}
+.sec-title h3{margin:0;font-size:12px;color:#8c88b3;font-weight:600;letter-spacing:.16em}
+.sec-title .ln{flex:1;height:1px;background:linear-gradient(90deg,rgba(150,140,230,.2),transparent)}
+.foot{margin-top:40px;color:var(--tx3);font-size:11.5px;line-height:1.9}
+.badge{font-size:11px;color:var(--acc2);border:1px solid rgba(90,220,190,.28);background:rgba(60,220,190,.07);
+ border-radius:7px;padding:0 7px}
+.badge.def{color:#b3b9ff;border-color:rgba(110,140,255,.34);background:rgba(90,120,255,.08)}
+.scroll{max-height:280px;overflow:auto;margin-top:6px}
+.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:rgba(150,140,230,.18);border-radius:8px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding:22px 16px 56px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>kernel <span>·</span> 编排服务台</h1>
+      <div class="sub">契约目录 · 模型池 · 资产发现 —— 一个口子把能见到的接口都接进来</div>
+    </div>
+    <div class="pills" id="pills"></div>
+  </div>
+
+  <div class="sec-title"><h3>编排 · 跑一条业务</h3><div class="ln"></div></div>
+  <div class="card">
+    <h2><i></i>从目标到结论，一条轨迹</h2>
+    <p class="hint">模型自己挑接口、自己串；审批类停在人工，不代批。右边「边」的颜色就是结果：绿=通、红=断、橙=等人、蓝=收尾。</p>
+    <div class="row">
+      <input id="goal" style="flex:1;min-width:260px" value="把 CLM-2026-1208 这笔差旅报销核销掉">
+      <select id="scn">
+        <option value="normal">正常（审批要人批）</option>
+        <option value="auto_approve">自动通过</option>
+        <option value="timeout">接口首次超时</option>
+        <option value="reject">审批驳回</option>
+      </select>
+      <button class="b1" onclick="startRun()">跑</button>
+      <span class="msg" id="runMsg"></span>
+    </div>
+    <div class="scroll" style="max-height:330px"><table id="stepTbl"><thead><tr>
+      <th>#</th><th>类型</th><th>标题</th><th>边</th><th>接口</th><th>HTTP</th></tr></thead>
+      <tbody><tr><td colspan="6" style="color:#5c6476">还没跑过</td></tr></tbody></table></div>
+    <div id="humanBar" class="row" style="display:none;margin-top:10px;align-items:center">
+      <span class="msg warn" style="margin:0">停在人工节点：审批类不代批，你点一下才走。</span>
+      <button class="b1 sm" onclick="decide('approved')">批准</button>
+      <button class="b3 sm" onclick="decide('rejected')">驳回</button>
+    </div>
+    <div id="retroBox" style="margin-top:12px"></div>
+  </div>
+
+  <div class="sec-title"><h3>资产发现</h3><div class="ln"></div></div>
+  <div class="card">
+    <h2><i></i>按 IP / 网段扫一轮</h2>
+    <p class="hint">只做 connect 探测与公开文档抓取（openapi / swagger / wsdl / graphql introspection），不试凭据、不做利用。仅限自有或已授权范围。</p>
+    <div class="row">
+      <input id="tgt" style="flex:1;min-width:220px" value="127.0.0.1" placeholder="127.0.0.1 或 192.168.1.0/24">
+      <input id="ports" style="width:230px" placeholder="端口或范围：8000-8100,8443">
+      <input id="maxh" style="width:96px" type="number" value="16" title="最多扫几台">
+      <button class="b1" onclick="doScan()">扫描</button>
+      <button class="b3 sm" onclick="loadAssets()">刷新资产</button>
+      <a class="pill" href="http://127.0.0.1:8099/" target="_blank" style="text-decoration:none;border-color:#2b4a80;color:#9db8ff">看画布 ↗</a>
+    </div>
+    <div class="msg" id="scanMsg"></div>
+    <div class="scroll"><table id="assetTbl"><thead><tr>
+      <th>地址</th><th>协议</th><th>路径</th><th>文档</th><th>端点</th><th>说明</th><th></th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="b2 sm" onclick="toContracts(false)">有证据的全部转成契约</button>
+      <button class="b3 sm" onclick="toContracts(true)">先预览（dry_run）</button>
+      <span class="msg" id="impMsg"></span>
+    </div>
+    <div style="margin-top:14px;border-top:1px solid #1c2129;padding-top:12px">
+      <div class="hint" style="margin-bottom:6px"><b style="color:#cfc6ff">台账往返</b>：把上面扫到的端点导出成 CSV → 在 Excel 里把「是否接入」填 <code>y</code>（注册）/ <code>n</code>（跳过）/ <code>del</code>（从目录下线）、补方法/负责人 → 导回来。证据列（来源/样本）导入时会被忽略，手改也不算数。</div>
+      <div class="row">
+        <a class="pill" href="/k/assets/ledger.csv" download
+           style="text-decoration:none;border-color:#2b6b52;color:#9be9c8;cursor:pointer">下载台账 CSV ↓</a>
+        <input id="ledgerFile" type="file" accept=".csv,text/csv"
+               style="width:230px;font-size:12px;color:#8d95a6">
+        <button class="b2 sm" onclick="fromLedger(false)">导入已标注台账</button>
+        <button class="b3 sm" onclick="fromLedger(true)">先预览</button>
+      </div>
+      <div class="msg" id="ledMsg"></div>
+      <div id="ledOut" class="hint" style="margin-top:4px"></div>
+    </div>
+    <div style="margin-top:14px;border-top:1px solid #1c2129;padding-top:12px">
+      <div class="hint" style="margin-bottom:6px">没有文档、也不方便扫？把真实流量导进来 —— 浏览器 DevTools 或 mitmproxy 导出的 HAR，按 URL 模板聚合成路径清单（method 与状态码来自真实请求，才算证据）。</div>
+      <textarea id="har" placeholder='{"log":{"entries":[{"request":{"method":"GET","url":"http://..."},"response":{"status":200}}]}}' style="min-height:62px"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="b2 sm" onclick="doHar()">从流量导入</button>
+        <span class="msg" id="harMsg"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title"><h3>接入 &amp; 模型</h3><div class="ln"></div></div>
+  <div class="grid">
+    <div class="card">
+      <h2><i></i>接入接口</h2>
+      <p class="hint">粘贴 OpenAPI / Swagger 文档即可；没有文档的老系统用字段表单。协议不同但结果同一份契约。</p>
+      <div class="row" style="margin-bottom:8px">
+        <select id="proto">
+          <option value="openapi">REST · OpenAPI 3 / Swagger 2</option>
+          <option value="form">REST · 字段表单</option>
+          <option value="soap">SOAP · 只有 WSDL</option>
+          <option value="graphql">GraphQL</option>
+          <option value="db">数据库 / 消息</option>
+        </select>
+        <input id="pfx" style="width:120px" placeholder="前缀 如 erpv">
+        <input id="owner" style="flex:1;min-width:110px" placeholder="归属团队">
+      </div>
+      <textarea id="doc" placeholder='{"openapi":"3.0.1","info":{"title":"..."},"paths":{...}}'></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="b1" onclick="doIngest(false)">导入</button>
+        <button class="b3 sm" onclick="doIngest(true)">只体检（dry_run）</button>
+        <span class="msg" id="ingMsg"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i></i>模型池</h2>
+      <p class="hint">一个池子，不按大小分；ollama / openai 兼容 / anthropic / gemini 都能放进来，谁当默认一键切。key 只存环境变量名。</p>
+      <div class="scroll"><table id="modelTbl"><thead><tr>
+        <th>名称</th><th>类型</th><th>模型</th><th>key</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="row" style="margin-top:10px">
+        <input id="mn" style="width:110px" placeholder="名称">
+        <select id="mk" style="width:112px">
+          <option value="ollama">ollama</option><option value="openai">openai 兼容</option>
+          <option value="anthropic">anthropic</option><option value="gemini">gemini</option>
+        </select>
+        <input id="mb" style="flex:1;min-width:150px" placeholder="base_url">
+        <input id="mm" style="width:180px" placeholder="model">
+        <input id="me" style="width:150px" placeholder="key 的环境变量名">
+        <button class="b1 sm" onclick="addModel()">加入</button>
+        <button class="b3 sm" onclick="testModel()">试调</button>
+      </div>
+      <div class="msg" id="mdlMsg"></div>
+    </div>
+  </div>
+
+  <div class="sec-title"><h3>已接入目录</h3><div class="ln"></div></div>
+  <div class="card">
+    <h2><i></i>registry 里进来过什么</h2>
+    <p class="hint">种子 1000 条只读；导入的都在 registry。要真上线部署，勾掉的就下线——下线只写墓碑表，不动原始目录，随时能恢复。</p>
+    <div class="scroll"><table id="regTbl"><thead><tr>
+      <th>id</th><th>方法</th><th>路径</th><th>风险</th><th>必填</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <input id="delPfx" placeholder="按前缀 / 域下线：led_ 、disc_ 、fin.expense" style="width:290px">
+      <button class="b3 sm" onclick="delByPrefix()">下线这批</button>
+      <button class="b3 sm" onclick="restoreLast()">恢复上次下线</button>
+      <span class="msg" id="delMsg" style="margin:0"></span>
+    </div>
+    <div class="msg" id="regMsg"></div>
+  </div>
+
+  <div class="foot">
+    扫描只覆盖自有/授权资产；工具不做漏洞利用、不尝试任何凭据。<br>
+    契约 = 能力 + 参数格式 + 风险 + 是否需要人批；编排只读契约，不认识具体系统。
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api = (p, body) => fetch(p, body ? {method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(body)} : {}).then(r => r.json().then(j => ({...j, __code:r.status}))).catch(e => ({ok:false,error:String(e)}));
+const say = (el, t, k="") => { const n = $(el); n.className = "msg " + k; n.textContent = t; };
+
+let ASSETS = [];
+
+let CURTID = null, CURTR = null, POLL = null;
+const KCLS = {call:"t-json", think:"t-openapi", retrieve:"t-graphql", route:"t-web",
+              human:"t-wsdl", manual:"t-wsdl", final:"t-graphql", error:"t-db"};
+const ECLS = {ok:"#5ee0c0", fail:"#ff6b81", wait:"#ffb86b", run:"#8d95a6", end:"#7aa2ff"};
+
+async function startRun(){
+  clearInterval(POLL); $("retroBox").innerHTML = ""; $("humanBar").style.display = "none";
+  const goal = $("goal").value.trim();
+  if(!goal){ say("runMsg","先写个目标","bad"); return; }
+  say("runMsg","起跑…","warn");
+  const r = await api("/k/run", {goal, scenario:$("scn").value});
+  if(!r.ok){ say("runMsg", r.error||"失败","bad"); return; }
+  CURTID = r.trace_id;
+  startPoll();
+}
+function startPoll(){
+  clearInterval(POLL);
+  POLL = setInterval(async () => {
+    const t = await api("/k/trace/" + CURTID);
+    if(t.status === "running"){
+      say("runMsg", `跑着… ${Math.round((t.elapsed_ms||0)/1000)}s（模型在逐步推理）`, "warn");
+      return;
+    }
+    clearInterval(POLL);
+    if(t.status !== "done"){ say("runMsg","没跑通："+(t.error||"未知"), "bad"); return; }
+    renderDone(t);
+  }, 1500);
+}
+function renderDone(t){
+  CURTR = t;
+  const tr = t.trace;
+  say("runMsg", `完成 ${tr.steps.length} 步 · ${Math.round((tr.elapsed_ms||0)/1000)}s · 错误 ${tr.stats.errors} 处`,
+      tr.stats.errors ? "warn" : "ok");
+  renderSteps(t.view.steps); renderRetro(tr.retro);
+  const last = tr.steps[tr.steps.length-1];
+  $("humanBar").style.display = last.kind === "human" ? "flex" : "none";
+}
+async function decide(d){
+  if(!CURTR){ say("runMsg","没有可批的轨迹","bad"); return; }
+  const r = await api("/k/approve", {trace_id: CURTR.trace.trace_id, decision:d});
+  if(!r.ok){ say("runMsg", r.error||"失败","bad"); return; }
+  $("humanBar").style.display = "none";
+  CURTID = r.trace_id;
+  say("runMsg", `已${d==="approved"?"批准":"驳回"}，续跑 ${r.trace_id}`, "warn");
+  startPoll();
+}
+function renderSteps(steps){
+  const tb = $("stepTbl").querySelector("tbody");
+  tb.innerHTML = steps.map(s => `<tr>
+    <td>${s.seq}</td>
+    <td><span class="tag ${KCLS[s.kind]||'t-web'}">${esc(s.kind)}</span></td>
+    <td class="nw">${esc(s.title)}</td>
+    <td><span style="color:${ECLS[s.edge]||'#8d95a6'}">●</span> ${esc(s.edge)}</td>
+    <td class="mono" style="font-size:11.5px">${esc(s.tool||"—")}</td>
+    <td>${s.http ?? "—"}</td></tr>`).join("");
+}
+function renderRetro(r){
+  if(!r){ $("retroBox").innerHTML = ""; return; }
+  const blk = (t, arr, c) => `<div style="border-left:2px solid ${c};padding:2px 0 2px 10px;margin-bottom:8px">
+    <div style="font-size:11.5px;color:#5c6476;letter-spacing:.4px">${t}</div>
+    <div style="font-size:12.5px;color:#c9d3e6">${(arr||[]).map(x=>esc(x)).join("<br>") || "—"}</div></div>`;
+  $("retroBox").innerHTML =
+    `<div style="font-size:12px;color:#8d95a6;margin-bottom:6px">收尾自评 · 来源 <span class="badge">${esc(r.source||"rule")}</span></div>`
+    + blk("做了什么", r.done, "#5ee0c0") + blk("碰到问题", r.issues, "#ff6b81")
+    + blk("怎么解决", r.fixes, "#ffb86b") + blk("还没办", r.todo, "#7aa2ff");
+}
+
+async function boot(){
+  const h = await api("/k/health");
+  $("pills").innerHTML = [
+    `契约 <b>${h.contracts ?? 0}</b>`, `种子 <b>${h.seed ?? 0}</b>`,
+    `接入 <b>${h.registry_active ?? h.registry ?? 0}</b>`,
+    `格式问题 <b>${h.spec_problems ?? 0}</b>`,
+    h.deleted ? `已下线 <b>${h.deleted}</b>` : "",
+    h.busy ? "编排中" : "空闲"
+  ].filter(Boolean).map(x => `<span class="pill">${x}</span>`).join("")
+  + `<a class="pill" href="http://127.0.0.1:8099/" target="_blank"
+      style="text-decoration:none;border-color:#2b4a80;color:#9db8ff">看画布 ↗</a>`;
+  loadModels(); loadAssets(); loadRegistry();
+  // 新开页面也把最近一条轨迹摆出来，别让"编排"区永远是空的
+  const ts = await api("/k/traces?limit=1");
+  const first = (ts.items || [])[0];
+  if(first && !CURTR){
+    const t = await api("/k/trace/" + encodeURIComponent(first.trace_id));
+    if(t.ok && t.view && t.status !== "running") renderDone(t);
+  }
+}
+
+async function loadModels(){
+  const m = await api("/k/models");
+  const tb = $("modelTbl").querySelector("tbody");
+  const provs = m.providers || {};
+  const def = (m.roles||{}).planner || "";
+  tb.innerHTML = Object.entries(provs).map(([n,c]) => `<tr>
+    <td class="mono">${esc(n)} ${n===def?'<span class="badge def">默认</span>':''}</td>
+    <td><span class="tag t-json">${esc(c.kind)}</span></td>
+    <td class="mono">${esc(c.model)}</td>
+    <td>${c.api_key_env ? (c.key_present?'<span class="badge">已配</span>':'<span class="msg bad" style="margin:0">缺 env</span>') : '<span class="badge">本地</span>'}</td>
+    <td><button class="b3 sm" onclick="setDefault('${esc(n)}')">设为默认</button>
+        <button class="b3 sm" onclick="probeModel('${esc(n)}')">试调</button></td></tr>`).join("");
+  $("mdlMsg").textContent = "默认: " + (def || "(未设)");
+}
+
+async function setDefault(n){
+  const r = await api("/k/models", {role:"planner", provider:n});
+  say("mdlMsg", r.ok ? `默认已切到 ${n}` : (r.error||"失败"), r.ok?"ok":"bad");
+  loadModels();
+}
+async function probeModel(n){
+  say("mdlMsg","试调中…","warn");
+  const r = await api("/k/models/test", {name:n});
+  say("mdlMsg", r.ok ? `${n} → 「${r.text||""}」 ${r.ms}ms` : `${n} 失败：${r.error||r.http}`, r.ok?"ok":"bad");
+  loadModels();
+}
+async function addModel(){
+  const name = $("mn").value.trim(), kind = $("mk").value, base = $("mb").value.trim(),
+        model = $("mm").value.trim(), env = $("me").value.trim();
+  if(!name||!base||!model){ say("mdlMsg","名称/base_url/model 都要填","bad"); return; }
+  const cfg = {kind, base_url:base, model};
+  if(env) cfg.api_key_env = env;
+  if(kind==="ollama") cfg.think = false;
+  const r = await api("/k/models", {name, cfg});
+  say("mdlMsg", r.ok ? `已加入 ${name}` : (r.error||"失败"), r.ok?"ok":"bad");
+  if(r.ok){ $("mn").value=$("mb").value=$("mm").value=$("me").value=""; loadModels(); }
+}
+
+async function doScan(){
+  const target = $("tgt").value.trim();
+  const ports = $("ports").value.trim();
+  const body = {target, max_hosts:Number($("maxh").value||16)};
+  if(ports) body.ports = ports;        // 原样传：服务端支持 "8000-8100,8443"
+  say("scanMsg","扫描中…（串行 connect，别扫大网段）","warn");
+  const r = await api("/k/discover", body);
+  if(!r.ok){ say("scanMsg", r.error||"失败","bad"); return; }
+  ASSETS = r.assets || [];
+  const withPaths = ASSETS.filter(a => ((a.endpoints_list||{}).endpoints||[]).length).length;
+  say("scanMsg", `扫了 ${r.hosts} 台 × ${r.ports} 端口（${r.port_spec}），发现 ${ASSETS.length} 个开放资产，`
+    + `${r.documented} 个带证据（文档/流量），${withPaths} 个抽到字面路径，${r.ms}ms`, "ok");
+  renderAssets();
+}
+function renderAssets(){
+  const tb = $("assetTbl").querySelector("tbody");
+  if(!ASSETS.length){ tb.innerHTML = `<tr><td colspan="7" style="color:#5c6476">还没有资产，先扫一轮</td></tr>`; return; }
+  tb.innerHTML = ASSETS.map((a,i) => {
+    const ps = ((a.endpoints_list||{}).endpoints) || [];
+    const fmt = p => typeof p === "string" ? p
+      : (p.method ? `${p.method} ${p.template || p.path || ""}` : (p.template || p.path || ""));
+    const show = ps.slice(0,3).map(p => esc(fmt(p))).join("<br>");
+    const more = ps.length > 3 ? `<br><span style="color:#5c6476">…共 ${ps.length} 条</span>` : "";
+    return `<tr>
+    <td class="mono">${esc(a.host)}:${esc(a.port)}</td>
+    <td><span class="tag t-${esc(a.proto.replace("?",""))}">${esc(a.proto)}</span></td>
+    <td class="mono" style="font-size:11px">${show + more || "—"}</td>
+    <td class="mono" style="font-size:11px">${a.doc_url?esc(a.doc_url):'—'}</td>
+    <td>${a.endpoints||0}</td>
+    <td class="nw" style="color:#8d95a6">${esc(a.title||"")}${a.note?(a.title?" · ":"")+esc(a.note):""}</td>
+    <td>${["openapi","swagger","traffic"].includes(a.proto)
+      ? `<button class="b3 sm" onclick="toContracts(false,${i})">转契约</button>` : ''}</td></tr>`;
+  }).join("");
+}
+async function toContracts(dry, idx){
+  const picks = (idx === undefined) ? [] : [{host:ASSETS[idx].host, port:ASSETS[idx].port}];
+  const r = await api("/k/assets/to-contracts", {dry_run:dry, picks});
+  if(!r.ok){ say("impMsg", r.error||"失败","bad"); return; }
+  const sk = (r.skipped||[]).length;
+  if(dry){
+    say("impMsg", `预览：${r.imported} 条契约可导入，${sk} 个资产无文档被跳过` +
+      ((r.audit&&r.audit.contract_errors.length)?`；契约错误 ${r.audit.contract_errors.length}`:""),
+      r.imported?"warn":"bad");
+  }else{
+    say("impMsg", `已导入 ${r.imported} 条，跳过 ${sk} 个；目录现在 ${r.total_after_merge??"—"} 条`,
+      r.imported?"ok":"warn");
+    loadRegistry(); boot();
+  }
+}
+async function loadAssets(){
+  const r = await api("/k/assets");
+  ASSETS = r.assets || [];
+  renderAssets();
+}
+async function fromLedger(dry){
+  const f = $("ledgerFile").files[0];
+  if(!f){ say("ledMsg","先选一份台账 CSV（就是上面下载的那份，标注后另存）","bad"); return; }
+  const text = await f.text();
+  say("ledMsg", (dry?"预览中…":"导入中…"), "warn");
+  const r = await api("/k/assets/from-ledger", {csv:text, dry_run: dry});
+  if(!r.ok){ say("ledMsg", r.error || "导入失败", "bad"); return; }
+  const sk = r.skipped || [];
+  const lint = (r.lint || []).length;
+  const del = r.delete_hit || 0;
+  say("ledMsg", `${dry?"预览":"已导入"}：读 ${r.rows} 行 → 注册 ${r.imported} 条契约`
+    + (del ? `、下线 ${del} 条` : "") + (sk.length ? `，${sk.length} 行没导` : "")
+    + (lint ? `，${lint} 条格式要补` : ""), "ok");
+  $("ledOut").innerHTML = sk.length
+    ? "<b>没导的行</b>：" + sk.slice(0,10).map(s =>
+        `<br>第 ${esc(s.line ?? "-")} 行 <code>${esc(s.path || "")}</code> — ${esc(s.why)}`).join("")
+    : "";
+  if(!dry && r.imported) loadRegistry();
+}
+async function doHar(){
+  const t = $("har").value.trim();
+  if(!t){ say("harMsg","先贴 HAR 内容","bad"); return; }
+  let h;
+  try{ h = JSON.parse(t); }catch(e){ say("harMsg","JSON 解析失败："+e.message,"bad"); return; }
+  say("harMsg","解析中…","warn");
+  const r = await api("/k/assets/from-har", {har:h});
+  if(!r.ok){ say("harMsg", r.error||"失败","bad"); return; }
+  say("harMsg", `反推出 ${r.total} 个路径模板（${r.asset.note}），已登记为资产`, "ok");
+  loadAssets();
+}
+async function loadRegistry(){
+  const r = await api("/k/registry");
+  const h = await api("/k/health");
+  $("regMsg").textContent = `共 ${h.contracts||0} 条（种子 ${h.seed||0} + 接入 ${r.count||0}）`;
+  if(!r.count){
+    $("regTbl").querySelector("tbody").innerHTML =
+      `<tr><td colspan="6" style="color:#5c6476">registry 还是空的，扫一轮或粘贴 OpenAPI 试试</td></tr>`;
+    return;
+  }
+  $("regTbl").querySelector("tbody").innerHTML = (r.items||[]).map(c => `<tr>
+    <td class="mono">${esc(c.id)}</td><td>${esc(c.method)}</td><td class="mono">${esc(c.path)}</td>
+    <td><span class="tag ${c.risk==="approve"?"t-wsdl":c.risk==="write"?"t-graphql":"t-json"}">${esc(c.risk)}</span></td>
+    <td class="nw">${(c.required||[]).join(", ")||"—"}</td>
+    <td style="text-align:right"><button class="b3 sm" onclick="showSpec('${esc(c.id)}')">看格式</button>
+      <button class="del" title="下线这条" onclick="delContract('${esc(c.id)}')">✕</button></td></tr>`).join("");
+}
+let LASTDEL = [];
+async function delContract(id){
+  const r = await api("/k/contracts/delete", {ids:[id]});
+  if(!r.ok){ say("delMsg", r.error||"失败","bad"); return; }
+  LASTDEL = r.hit || [];
+  say("delMsg", `已下线 ${r.matched} 条，目录剩 ${r.contracts} 条`, "ok");
+  loadRegistry(); boot();
+}
+async function delByPrefix(){
+  const v = $("delPfx").value.trim();
+  if(!v){ say("delMsg","填个前缀或域名，比如 led_ 或 fin.expense","bad"); return; }
+  const body = v.includes(".") && !v.endsWith("_") ? {domain:v} : {prefix:v};
+  const r = await api("/k/contracts/delete", body);
+  if(!r.ok){ say("delMsg", r.error||"失败","bad"); return; }
+  LASTDEL = r.hit || [];
+  say("delMsg", `下线 ${r.matched} 条（${LASTDEL.slice(0,2).join("、")||"—"}${LASTDEL.length>2?"…":""}），目录剩 ${r.contracts} 条`, "ok");
+  loadRegistry(); boot();
+}
+async function restoreLast(){
+  if(!LASTDEL.length){ say("delMsg","先下线一批，再恢复","warn"); return; }
+  const r = await api("/k/contracts/restore", {ids:LASTDEL});
+  if(!r.ok){ say("delMsg", r.error||"失败","bad"); return; }
+  say("delMsg", `恢复 ${r.matched} 条，目录回到 ${r.contracts} 条`, "ok");
+  LASTDEL = [];
+  loadRegistry(); boot();
+}
+async function showSpec(id){
+  const r = await api("/k/spec/" + encodeURIComponent(id));
+  if(!r.ok){ say("regMsg", r.error||"失败","bad"); return; }
+  const p = (r.contract.params||{}).properties||{};
+  const lines = Object.entries(p).map(([n,f]) =>
+    `${n}  ${f.type}${f.required?" 必填":" 可选"}  例=${JSON.stringify(f.example)}${f.pattern?"  "+f.pattern:""}`).join("\n");
+  $("regMsg").innerHTML = `<div class="mono" style="text-align:left;white-space:pre-wrap;color:#a9b6cc">`
+    + esc(`${r.contract.id}\n${lines}`) + `</div>`;
+}
+
+async function doIngest(dry){
+  const doc = $("doc").value.trim();
+  if(!doc){ say("ingMsg","先贴文档","bad"); return; }
+  let parsed;
+  try{ parsed = JSON.parse(doc); }catch(e){ say("ingMsg","JSON 解析失败："+e.message,"bad"); return; }
+  const body = {dry_run:dry, prefix:$("pfx").value.trim(), owner:$("owner").value.trim()};
+  if(parsed.openapi || parsed.swagger) body.openapi = parsed;
+  else if(Array.isArray(parsed)) body.contracts = parsed;
+  else body.form = parsed;
+  const r = await api("/k/ingest", body);
+  if(!r.ok){ say("ingMsg", r.error||"失败","bad"); return; }
+  if(dry){
+    say("ingMsg", `体检：${r.imported} 条，契约错误 ${r.audit.contract_errors.length}，格式问题 ${r.audit.spec_issues.length}`,
+      r.audit.contract_errors.length?"bad":"ok");
+  }else{
+    say("ingMsg", `已导入 ${r.imported} 条（新增 ${(r.added||[]).length}），目录 ${r.total_after_merge} 条`,"ok");
+    loadRegistry(); boot();
+  }
+}
+
+boot();
+// 深链：?#trace=TRC-xxx 直接载入某条轨迹（给截图与复盘用）
+(() => { const m = location.hash.match(/trace=([A-Za-z0-9-]+)/);
+  if(!m) return; api("/k/trace/"+m[1]).then(t => { if(t.status==="done") renderDone(t);
+    else say("runMsg", "这条还没跑完或不存在: "+m[1], "bad"); }); })();
+</script>
+</body>
+</html>
+
+
+

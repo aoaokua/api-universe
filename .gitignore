@@ -1,0 +1,28 @@
+# 本地运行产物，不进仓库
+index_cache.json
+_server.log
+_server.err
+*.log
+*.err
+
+# 审计轨迹（含真实业务参数，按需保留）
+traces/*.json
+
+# 台账导出文件
+asset-ledger-*.csv
+
+# 下线墓碑是运行时状态
+deleted.json
+
+# 根目录截图（仓库里只保留 docs/images 下打进去的几张）
+/*.png
+/ui.bak-*.html
+
+# 临时探针脚本
+_*.py
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
