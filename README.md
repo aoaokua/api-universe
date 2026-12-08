@@ -1,558 +1,688 @@
-# API 宇宙 · 1000 个企业接口的智能编排内核
+# API Universe — An Auditable Orchestration Kernel for 1,000 Enterprise APIs
 
-> 一个能跑在本机的、可审计的企业级 Agent 编排原型：**1000 条业务接口契约 → 自然语言目标 → 混合召回 → 逐步编排 → 人工闸门 → 收尾闸门 → 四段自评**。
+**English** · [中文说明](README.zh-CN.md)
+
+> A runnable, auditable prototype of an enterprise agent orchestrator: **1,000 business API contracts → a natural-language goal → hybrid recall → step-by-step orchestration → human gate → completion gate → self-written retrospective.**
 >
-> 不是动画演示。每次提问都真调本机大模型、真做向量检索、真发接口调用（走进程内模拟的企业系统），轨迹里的 HTTP 码、耗时、参数、返回都是当次真实产生的。
+> Nothing here is pre-recorded. Every question you ask really calls a local LLM, really runs vector retrieval, and really issues HTTP calls against an in-process stateful enterprise world. The status codes, latencies, arguments and responses in the trace are produced at run time.
 
-![画布](docs/images/画布-新皮肤.png)
-
-<!-- TOC -->
-
-- [它在证明什么](#它在证明什么)
-- [一眼看懂的三层](#一眼看懂的三层)
-- [快速开始](#快速开始)
-- [功能详解](#功能详解)
-  - [1. 契约目录：1000 条接口，参数格式全部写全](#1-契约目录1000-条接口参数格式全部写全)
-  - [2. 混合召回：只喂 16 条，不喂 1000 条](#2-混合召回只喂-16-条不喂-1000-条)
-  - [3. 编排内核：逐步决策，不是一次性生成计划](#3-编排内核逐步决策不是一次性生成计划)
-  - [4. 人工闸门：审批不许自批](#4-人工闸门审批不许自批)
-  - [5. 收尾闸门：模型说"办完了"不算](#5-收尾闸门模型说办完了不算)
-  - [6. 执行轨迹 = 工作流画布](#6-执行轨迹--工作流画布)
-  - [7. 四段自评：这一轮干得怎么样，由系统自己写](#7-四段自评这一轮干得怎么样由系统自己写)
-  - [8. 可干预：人不是观众](#8-可干预人不是观众)
-  - [9. Trace 合同：可审计的骨架](#9-trace-合同可审计的骨架)
-  - [10. 服务壳：四条接口接进别人的系统](#10-服务壳四条接口接进别人的系统)
-  - [11. 接口接入器：把企业现有接口接进来](#11-接口接入器把企业现有接口接进来)
-  - [12. 资产发现：先摸清有哪些接口](#12-资产发现先摸清有哪些接口)
-  - [13. 资产台账：Excel 里标一遍，导回来就成了契约](#13-资产台账excel-里标一遍导回来就成了契约)
-  - [14. 上线与下线：演示的 1000 条要能删](#14-上线与下线演示的-1000-条要能删)
-  - [15. 模型网关：换模型不改代码](#15-模型网关换模型不改代码)
-- [四个不糊弄的设计点](#四个不糊弄的设计点)
-- [目录结构](#目录结构)
-- [HTTP 接口清单](#http-接口清单)
-- [实测与回归](#实测与回归)
-- [已知缺陷（别当成生产能力）](#已知缺陷别当成生产能力)
-- [和商用产品比，能买到什么、买不到什么](#和商用产品比能买到什么买不到什么)
-- [声明](#声明)
-
-<!-- /TOC -->
+![Canvas](docs/images/画布-新皮肤.png)
 
 ---
 
-## 它在证明什么
+## Table of contents
 
-企业里 N 个系统各有一堆接口。人要办一件事 —— "帮我报销上周去上海的差旅，报销单里项目 P-8821 缺信息，该找谁补" —— 往往要跨 3~5 个系统、走 6~10 个接口、中间还要有人点头。
+**Part I — What this is**
+- [The one-sentence pitch](#the-one-sentence-pitch)
+- [The problem it attacks: 1,000 tools do not fit in a context window](#the-problem-it-attacks-1000-tools-do-not-fit-in-a-context-window)
+- [What it takes to make that work](#what-it-takes-to-make-that-work)
+- [What "real" means in this repo](#what-real-means-in-this-repo)
 
-主流做法是把工具全部塞进大模型的上下文里，让它自己挑。这在 10 个工具时成立，在 **1000 个工具时直接崩**：上下文放不下，放得下也挑不准。
+**Part II — Running it**
+- [Requirements](#requirements)
+- [Two servers, two ports](#two-servers-two-ports)
+- [Environment variables](#environment-variables)
+- [Troubleshooting](#troubleshooting)
 
-这个项目证明另一条路能走通：
+**Part III — The fifteen features**
+- [1. Contract catalog: 1,000 APIs with complete parameter schemas](#1-contract-catalog-1000-apis-with-complete-parameter-schemas)
+- [2. Hybrid recall: feed 16 contracts, not 1,000](#2-hybrid-recall-feed-16-contracts-not-1000)
+- [3. The orchestrator: incremental decisions, not one big plan](#3-the-orchestrator-incremental-decisions-not-one-big-plan)
+- [4. The human gate: the model is not allowed to approve itself](#4-the-human-gate-the-model-is-not-allowed-to-approve-itself)
+- [5. The completion gate: "done" is checked, not claimed](#5-the-completion-gate-done-is-checked-not-claimed)
+- [6. The trace *is* a workflow canvas](#6-the-trace-is-a-workflow-canvas)
+- [7. The retrospective: four sections written by the system about itself](#7-the-retrospective-four-sections-written-by-the-system-about-itself)
+- [8. Human-in-the-loop: you are not an audience](#8-human-in-the-loop-you-are-not-an-audience)
+- [9. The trace contract: a skeleton you can audit](#9-the-trace-contract-a-skeleton-you-can-audit)
+- [10. The service shell: four endpoints to plug into someone else's system](#10-the-service-shell-four-endpoints-to-plug-into-someone-elses-system)
+- [11. The ingestor: bring the enterprise's existing APIs in](#11-the-ingestor-bring-the-enterprises-existing-apis-in)
+- [12. Asset discovery: find out what APIs exist before you orchestrate them](#12-asset-discovery-find-out-what-apis-exist-before-you-orchestrate-them)
+- [13. The asset ledger: mark it up in Excel, import it back as contracts](#13-the-asset-ledger-mark-it-up-in-excel-import-it-back-as-contracts)
+- [14. Online and offline: the demo thousand must be removable](#14-online-and-offline-the-demo-thousand-must-be-removable)
+- [15. The model gateway: swap models without touching code](#15-the-model-gateway-swap-models-without-touching-code)
 
-**1000 个接口不必塞给模型。** 先按业务域 + 语义召回十几个（本实现是 16 条召回 + 5 个平台原语），模型再自己决定下一步做什么 —— 先诊断、跨系统取数、写入留痕、发起审批、停下来等人、通过后收尾。缺能力时它自己调 `catalog.search` 去目录里找。
+**Part IV — Reference**
+- [Four design points that do not cut corners](#four-design-points-that-do-not-cut-corners)
+- [Repository layout](#repository-layout)
+- [HTTP API reference](#http-api-reference)
+- [Tests and measured numbers](#tests-and-measured-numbers)
+- [Known limitations](#known-limitations)
+- [What you can buy, and what you cannot](#what-you-can-buy-and-what-you-cannot)
+- [Open questions and roadmap](#open-questions-and-roadmap)
+- [Glossary](#glossary)
+- [License and disclaimer](#license-and-disclaimer)
+- [References](#references)
 
-这条路能成立的三个前提，也正是本项目最花力气的三块：
+---
 
-| 前提 | 本项目的做法 |
+# Part I — What this is
+
+## The one-sentence pitch
+
+Enterprise work crosses systems. "Reimburse my trip to Shanghai last week — project P-8821 on the expense report is missing a field, who do I ask?" touches an expense system, an ERP cost-center master, an approval engine and a notification service, in that order, with a human in the middle. This repo is a complete, runnable attempt at that, with 1,000 API contracts behind it and every step written to an immutable audit trail.
+
+## The problem it attacks: 1,000 tools do not fit in a context window
+
+The mainstream way to build a tool-using agent is to hand the model a list of tools and let it pick. That works at ten tools. At a thousand it collapses for two separate reasons:
+
+1. **Space.** A single contract with a real parameter schema is 200–600 tokens. One thousand of them is well past any context window, and past the point where models attend to the middle of a long list.
+2. **Precision.** Even if it fit, selection accuracy degrades as the list grows — the model picks something plausible-sounding rather than something correct, and the failure is silent.
+
+This repo demonstrates the other route:
+
+> **Do not put 1,000 tools in the context. Put sixteen of them there.**
+
+The model receives 16 recalled contracts plus 5 platform primitives (approval, notification, master-data authority, and so on). When it needs a capability that was not recalled, it calls `catalog.search` itself, finds the contract, and executes it directly. Eleven steps in, the context still contains a dozen tools, not a thousand.
+
+## What it takes to make that work
+
+Recalling 16 out of 1,000 only works if three things are true. These three are where most of the engineering time went.
+
+| Premise | How this repo satisfies it |
 | --- | --- |
-| 模型看得懂接口 | 每条契约都有**完整参数格式**（类型/必填/示例/正则/枚举/取值范围），不是只有一句描述 |
-| 模型挑得准 | BM25 + 向量混合召回，按域配额、同对象限流，别名表兜住"报销单/差旅单/费用单"这类口语 |
-| 模型不能乱来 | 写操作要理由、审批必须人点、收尾要过状态机——**闸门是代码，不是提示词** |
+| **The model must understand the API.** | Every contract carries a **complete parameter schema**: type, required, description, example, plus `pattern` / `format` / `enum` / `minimum` / `minLength` wherever a constraint exists. 100% of required fields have an example. |
+| **The model must pick correctly.** | BM25 (Chinese bigram) + `bge-large-zh` vectors, weighted 0.35/0.65, domain quotas, per-object caps, and an alias table so that "差旅单" (travel form) resolves to the catalog's "费用报销单" (expense reimbursement form). |
+| **The model must not go rogue.** | Write operations require a `reason`. Approvals require a human click. Completion is validated against real world state. **The gates are code, not prompt suggestions.** |
 
-## 一眼看懂的三层
+## What "real" means in this repo
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│  前端（两个单文件页面，零构建）                                │
-│  画布 8099：提问 + 实时轨迹 + 1000 接口目录                    │
-│  服务台 8010：资产发现 / 接接口 / 配模型 / 台账 / 上下线        │
-└───────────────────────────────┬──────────────────────────────┘
-                                │ HTTP（标准库，无需 pip）
-┌───────────────────────────────┴──────────────────────────────┐
-│  kernel/  可复用骨架（四层边界）                                │
-│   ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────────┐    │
-│   │ 契约层    │ │ 编排层    │ │ 观测层    │ │ 适配层        │    │
-│   │ contracts│ │ core     │ │ trace    │ │ adapters     │    │
-│   │ spec     │ │ Gate     │ │ view     │ │ DemoWorld    │    │
-│   │ ingest   │ │Planner   │ │ retro    │ │ HttpGateway  │    │
-│   └──────────┘ └──────────┘ └──────────┘ └──────────────┘    │
-│   支撑：llm（模型网关）· discover（资产发现）· ledger（台账）    │
-└───────────────────────────────┬──────────────────────────────┘
-                                │
-┌───────────────────────────────┴──────────────────────────────┐
-│  演示实现（保留原样，v0.3 才把决策收进内核）                    │
-│  catalog.json 1000 条 → retrieval 召回 → agent 编排 →          │
-│  runtime 有状态企业世界（11 个接口真改状态）                    │
-└──────────────────────────────────────────────────────────────┘
-```
+A short honesty section, because prototype demos usually overclaim:
 
-换企业换目录、换模型换 Planner、换前端只改 `view.to_view` —— 这是把 demo 抽成 `kernel/` 的全部理由。
+- **Real:** the LLM call, the embedding retrieval, the orchestration loop, the HTTP requests, the state mutations of 11 hero interfaces, the trace, the gates, the approval round trip, the retrospective.
+- **Synthetic:** the other 989 interfaces return values shaped by their contract rather than by a real business system. "Success" there proves the plumbing works, not that money moved.
+- **Synthetic:** all 1,000 contracts are generated data. They do not describe any real company, vendor or system.
 
-## 快速开始
+---
 
-依赖：**Python 3.10+**、本机 **Ollama**（一个聊天模型 + 一个 `bge-large-zh` 向量模型）。**不需要 pip 装任何包**，全部走标准库。
+# Part II — Running it
+
+## Requirements
+
+- **Python 3.10+**. No `pip install` whatsoever — the HTTP server, retrieval, BM25, everything is standard library only.
+- **Ollama**, locally or on the LAN, with:
+  - a chat model — default `SparkLLM/Spark-X2.6-4B:q4_k_m` (a 4B thinking model; the code sets `think:false` so the response body is clean)
+  - an embedding model — `quentinz/bge-large-zh-v1.5` or any `bge-large-zh` equivalent
+- Any of `openai` / `anthropic` / `gemini` backends also work if you prefer a hosted model (see [the model gateway](#15-the-model-gateway-swap-models-without-touching-code)).
+
+## Two servers, two ports
 
 ```powershell
-# 1. 起演示页（8099）
+# 1) The canvas (demo) on 8099
 cd api-universe-demo
-$env:DEMO_OLLAMA="http://127.0.0.1:11435"    # 你的 Ollama 地址
+$env:DEMO_OLLAMA="http://127.0.0.1:11435"
 python server.py
-# 打开 http://127.0.0.1:8099
+# open http://127.0.0.1:8099
 
-# 2. 起服务台（8010，可独立起）
+# 2) The console (kernel service) on 8010 — runs independently
 $env:DEMO_OLLAMA="http://127.0.0.1:11435"
 python -m kernel.service
-# 打开 http://127.0.0.1:8010/k/ui
+# open http://127.0.0.1:8010/k/ui
 ```
 
-环境变量：
+They are deliberately separate. The canvas is the thing you show to a business audience. The console is the thing an engineer uses to onboard APIs, scan a network, export a ledger, or take a contract offline. They link to each other in the UI, in both directions.
 
-| 变量 | 默认 | 说明 |
+## Environment variables
+
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `DEMO_OLLAMA` | `http://127.0.0.1:11435` | 覆盖所有 ollama 后端的 base_url，换机器只改这一个 |
-| `DEMO_MODEL` | `SparkLLM/Spark-X2.6-4B:q4_k_m` | 聊天模型（思考型模型，代码里已关 `think` 取干净正文） |
-| `DEMO_RETRO` | `1` | 设为 `0` 关掉复盘那一次模型调用 |
-| `KP_PORT` | `8010` | 服务台端口 |
+| `DEMO_OLLAMA` | `http://127.0.0.1:11435` | Overrides `base_url` for **all** ollama backends. One variable, every machine. |
+| `DEMO_MODEL` | `SparkLLM/Spark-X2.6-4B:q4_k_m` | Chat model. |
+| `DEMO_RETRO` | `1` | Set to `0` to skip the extra model call that writes the retrospective. |
+| `KP_PORT` | `8010` | Console port. |
 
-> **注意**：如果你本机同时跑着别的 Ollama 实例（比如另一套系统在用 11434），建议另起一个端口专用的 `ollama serve`，别让两边抢长 prompt：
-> `$env:OLLAMA_HOST="127.0.0.1:11435"; ollama serve`。模型文件是共享的，不会重复下载。
+## Troubleshooting
 
-## 功能详解
+**A long prompt hangs forever, while short prompts are fine.**
+Check whether another system on your machine is already using port 11434 for its own chat. A 4B model can answer a 20-token request in 185 ms on that instance and still never return a 20-step orchestration prompt. Start a dedicated instance instead of fighting over the shared one — model files are shared on disk, so nothing is downloaded twice:
 
-### 1. 契约目录：1000 条接口，参数格式全部写全
+```powershell
+$env:OLLAMA_HOST="127.0.0.1:11435"
+ollama serve
+```
 
-`catalog.json`（种子，1000 条 / 13 个业务域）+ `catalog_v2.json`（参数格式 v2，内核优先读这个）。
+Then `$env:DEMO_OLLAMA="http://127.0.0.1:11435"` and you are done.
 
-一条契约长这样：
+**`approve` returns 404.**
+The `trace_id` you were given and the job id that produced the trace must be the same string. This was a real bug: two different id generators meant the approval endpoint could never find the trace it was approving.
+
+**The canvas opens but reflows oddly.**
+Use Chrome/Edge. This is a single HTML file with pointer events and no polyfills.
+
+**Excruciatingly slow on CPU.**
+A 25-step orchestration on a 4B model runs about 58.8 s. That is the real number, not a spinner.
+
+---
+
+# Part III — The fifteen features
+
+Each feature below is written as **why it exists → how it works → what to watch out for**, because the third part is the part that actually bites.
+
+## 1. Contract catalog: 1,000 APIs with complete parameter schemas
+
+**Why.** An agent cannot call what it cannot describe. "Helper that calls the expense API" is not a contract; `POST /expense/{id}/validate` with `expense_id` matching `^EXP-\d{4}-\d{4}$` and an optional `dry_run` boolean is a contract. The catalog is the product; the orchestration is downstream of it.
+
+**How.** `gen_catalog.py` composes 1,000 contracts across 13 business domains from "object × action" templates. Every contract carries method, path, risk class (`read` / `write` / `approve`), an idempotency flag, an SLA, a compensation action, and a business-level description written for a model to read rather than for a human to skim. `kernel/spec.py` upgrades each to **schema v2**:
 
 ```json
 {
   "id": "fin.expense.validate",
   "domain": "fin_expense",
-  "name": "校验报销单",
-  "desc": "提交前校验报销单必填项与预算余额，返回缺口字段清单",
+  "name": "Validate expense report",
+  "desc": "Validate required fields and remaining budget before submission; returns the list of missing fields.",
   "method": "POST",
   "path": "/expense/{id}/validate",
   "risk": "write",
   "needs_human": false,
   "params": {
-    "expense_id": {"type": "string", "required": true, "desc": "报销单号",
-                   "example": "EXP-2026-0001", "pattern": "^EXP-\\d{4}-\\d{4}$"},
-    "dry_run": {"type": "boolean", "required": false, "desc": "只校验不落库", "example": true}
+    "expense_id": {
+      "type": "string", "required": true,
+      "desc": "Expense report number",
+      "example": "EXP-2026-0001",
+      "pattern": "^EXP-\\d{4}-\\d{4}$"
+    },
+    "dry_run": {
+      "type": "boolean", "required": false,
+      "desc": "Validate only, do not persist",
+      "example": true
+    }
   }
 }
 ```
 
-v2 的意义：**模型能直接照着填**。每个必填字段都有 `example`，还有 `pattern`/`format`/`enum`/`minimum`/`minLength` 能约束的地方全写上。
+The schema is not decorative. `kernel/ingest.py` uses `required` to force a missing-argument error instead of a hallucinated value; `needs_human` is what stops the orchestrator; `risk` decides whether a `reason` field is injected.
 
-自检结果（`spec.lint` 跑全量）：
+**Measured.** `catalog_v2.json` — 1,000 contracts, **100% of required fields have an example**, **0 schema lint problems**. 1,379 field examples are inferred placeholders and are explicitly flagged `placeholder: true` rather than presented as truth. The seed catalog is read-only; kernel writes go to `registry.json` and `catalog_v2.json`.
 
-| 指标 | 结果 |
-| --- | --- |
-| 契约条数 | 1000 条（13 域） |
-| 必填字段有示例 | **100%** |
-| 参数格式体检问题 | **0** |
-| 示例是推断出来的占位 | 1379 个字段，标了 `placeholder: true`（如实统计，不假装都是真值） |
+**Watch out.** `domain` in the seed catalog is underscore-normalized (`fin_expense`), while humans write `fin.expense`. Any selection logic keyed on domain must match both forms — [feature 14](#14-online-and-offline-the-demo-thousand-must-be-removable) does, but this is exactly the kind of mismatch that silently deletes the wrong 900 contracts.
 
-生成器 `gen_catalog.py` 按"对象 × 动作"组合出契约，每条带风险等级（read/write/approve）、幂等标记、SLA、补偿动作、业务级描述。
+## 2. Hybrid recall: feed 16 contracts, not 1,000
 
-### 2. 混合召回：只喂 16 条，不喂 1000 条
+**Why.** Recall quality is the ceiling on everything downstream. A lexical-only retriever misses paraphrase; a vector-only retriever misses exact identifiers like `P-8821`. Business users speak in domain slang that appears nowhere in an API description.
 
-`retrieval.py`：**BM25（中文二元组切分）+ bge-large-zh 向量，0.35 / 0.65 加权**，结果按业务域配额取 16 条，加 5 个平台原语（审批、通知、主数据权威源之类）一起进上下文。
+**How.** `retrieval.py`:
 
-几个不显眼但很关键的细节：
+- BM25 over **Chinese bigrams** (no word segmenter dependency) combined with `bge-large-zh` embeddings, weighted **0.35 / 0.65**.
+- **Domain quotas** so one crowded domain cannot take all 16 slots.
+- **Per-object caps** — at most 3 contracts per object, so "expense" does not crowd out "approval".
+- An **alias table** mapping colloquial terms to catalog vocabulary.
+- A persistent vector cache (`index_cache.json`, 8.6 MB) computed once, then loaded at startup.
+- 5 platform primitives appended on top of the 16, always available.
 
-- **别名表**：用户说"差旅单"、"报销"，目录里叫"费用报销单"——靠别名表把口语拉回业务词，不然召回就废了。
-- **同对象限流**：同一个对象（比如 `expense`）最多进 3 条，避免 16 条名额被一个对象占满。
-- **向量缓存**：`index_cache.json`（8.6MB）首次算完落盘，之后秒起。
-- **缺能力时自搜**：模型发现召回里没有想要的，可以调 `catalog.search` 在当前目录内再搜一次，搜到就按契约直调。这是"不塞全量"能成立的关键补丁。
+**Watch out.** The cache is derived state. It is gitignored and safe to delete; regenerating it costs a few minutes. Treat it like an index, never like a source of truth.
 
-### 3. 编排内核：逐步决策，不是一次性生成计划
+## 3. The orchestrator: incremental decisions, not one big plan
 
-`kernel/core.py` 的 `Orchestrator` + `Planner` + `Gate`。
+**Why.** The obvious design is "generate the full plan, then execute it." In enterprise flows that design is structurally wrong: almost every step's arguments depend on the previous step's response. You cannot fill in the cost center until you have fetched it from the ERP. A one-shot plan therefore requires the model to invent the missing values up front — which is precisely the failure mode that makes agent demos look great and never ship.
 
-流程：**意图路由 → 按域召回 → 逐步决策 → 执行 → 观察 → 再决策 → … → 收尾闸门**。
-
-刻意不做"一次性生成完整计划"：企业流程里每一步的入参都依赖上一步的返回（拿不到权威成本中心，就填不了报销单），一次性计划必然要幻觉补值。逐步走的好处是每步都有真实观测可依据，坏处是费轮次——所以配了 `MAX_STEPS=14`、重复调用拦截、写操作自动补 `reason`。
-
-`ExecResult` 统一执行结果（`ok / status / body / cost_ms / error`），`PlannedAction` 统一"下一步要干什么"，这样 Planner 换成别的东西（规则、另一个模型、甚至人）时，下层不用动。
-
-### 4. 人工闸门：审批不许自批
-
-风险等级 `approve` 的接口，`needs_human` 为真。`approval.*` 只允许 create / query / urge，**`approve` 只有人能点**。
-
-模型跑到"发起审批"之后就停住，界面出现琥珀色「⏸ 等人」节点，它只会催办、不会自批。人点同意后，编排从当时的世界状态继续（`reset: false`，不重建世界，不清画布）。
-
-这是 Camunda 那一套的做法：**人工闸门由编排层强制，而不是靠提示词劝说模型"请不要自己批准"**。1000 条里有 67 条是审批类接口，都会被这个闸门拦住。
-
-### 5. 收尾闸门：模型说"办完了"不算
-
-模型输出结论后，编排层检查真实世界状态：
-
-- 单据是否真的 `submit` / `archive` 了？
-- 审批是否已发起并已通知？
-- 查询类任务是否真的拿到了数据？
-
-不满足就打回让它继续。防止"模型写一段漂亮话就收工"——这是 Agent 落地最常见、也最容易被忽略的失败模式。
-
-> 已知口径问题：放行条件是「审批已核实 + 已通知」，不是「单据归档」，所以会出现"结论说核销完了、单据还是 draft"。这个口径还在讨论（见[已知缺陷](#已知缺陷别当成生产能力)）。
-
-### 6. 执行轨迹 = 工作流画布
-
-中栏不是日志列表，是一张**可拖拽、可缩放的工作流画布**：节点是卡片块，输出端口在右、输入端口在左，连线颜色和线型表示这一跳的成色。
-
-![画布失败侧枝](docs/images/画布-失败侧枝.png)
-
-*（这张是旧配色截图，仅用于看布局；新皮肤见顶部主图）*
-
-**布局逻辑：竖着走步序，排满一列往右挪一列，分支横着挂旁边**
-
-一条 20 步的轨迹，全排成横线要横滚十几屏，全排成竖线就是一条长面条、两头都空。所以主轴取竖的、换行取横的：
-
-- **纵轴 = 步序**。主干从上往下走，一列最多 5 步，卡上带 `#序号`，左缘一条状态色条。
-- **排满 5 步换列（往右挪）**。不是"横着排到头再掉一行"，而是列尾接一条**列间折线**（右出 → 空隙里垂直上行 → 右进），落到右边一列的列首。六列就把 20 步铺满整屏。
-- **横轴 = 分支**。人工干预产生的节点**不占列**，横挂在被干预那一步右侧，带 `#5 补` 这种序号（说明是第 5 步的补充，不是第 6 步）；走完用折回线接回主干。
-- **节奏**：列内步距固定，列间留 112px 给折线走，每 5 步一条极淡竖线 + 「第 N 步起」刻度。
-
-**卡片定高，细节走检查器**
-
-卡片固定 92px：序号、类型、标题、一行摘要。鼠标移上去只**轻抬 2px + 描边**，不撑高——密集排布时撑开会盖住下一张卡。要看全文点开节点，右侧检查器里有候选列表、请求参数、返回体、收尾理由。"一屏看结构"和"一个字都不少"是两件事，分开做。
-
-**失败不是原地重来，是长出一根侧枝**
-
-某次调用断了（4xx/5xx/超时），紧接着的「决策」和「重试/换路」不会顺着主干往下挤，而是横挂在断点右侧形成窄侧枝（212px），主干继续往下走。带侧枝的列自动加宽，后面的列往后让，不会压到别列卡片。
-
-**全图模式自动切成极简节点**
-
-按 `⛶` 看全图时，缩放掉到 0.58 以下，卡片自动切成极简形态（只留序号 + 类型 + 标题，44px 高），整张图矮一半。再按 `⤢` 切回完整卡片。
-
-**连线语义**
-
-| 连线 | 含义 |
-| --- | --- |
-| 实线 + ✓ 通 | 这一跳走通了（HTTP 2xx） |
-| 虚线 + ✗ 断 | 这一跳断了（4xx/5xx/超时），节点描红 |
-| 流动 + 脉冲端口 | 正在进行，末尾挂「模型正在思考下一步」虚框 |
-| 琥珀实线 + ⏸ 等人 | 停在人工闸门，Agent 只催办不自批 |
-| 亮色实线 + ✓ 收尾 | 结论节点，已过状态机校验 |
-
-断点旁的连线上会挂 `重试 / 换路 / 放弃 / 人工跳过` 小标签。
-
-**小地图**
-
-右下角 248×104 缩略图，按状态上色，蓝框是当前视口。点一下、按住拖，画布就跳过去。
-
-**怎么摆弄**
-
-| 动作 | 结果 |
-| --- | --- |
-| 空白处按住拖 | 平移画布 |
-| 卡片上按住拖 | 节点跟手走，位置记下来，自动排版不再覆盖它 |
-| 卡片上轻点 | 打开右侧检查器 |
-| 滚轮 / `Ctrl+滚轮` | 上下滚 / 缩放（0.2–1.4） |
-| 右下 `⤢` | 可读适配：跟随最新一步，不低于 0.62；检查器打开时自动让出 424px |
-| 右下 `⛶` | 看全图 |
-| 右下 `↺` | 取消手动摆位，回到自动排版 |
-
-侧栏可折叠（`◧ 提问` / `目录 ◨`），状态写进 `localStorage`。深链也能强制折叠：`#nol=1`、`#nor=1`，可叠加 `#fit=1`。
-
-### 7. 四段自评：这一轮干得怎么样，由系统自己写
-
-任务一结束（或审批闭环后），系统拿自己的**真实轨迹**再调一次模型，产出四段复盘，固定显示在中栏底部（`本轮复盘 · API 宇宙自评`）：
-
-| 段 | 内容 |
-| --- | --- |
-| 做了什么 | 跑了几步、真调了几次接口、跨了哪些业务域、单据/审批到了什么状态 |
-| 碰到问题 | 哪几次被拒或超时、字段缺口、停在人工闸门 |
-| 怎么解决 | 换路/重试、写接口回填留痕、审批交回人 |
-| 还没办 | 审批没人点、单据仍是 draft、上游数据要人去查 |
-
-实现上刻意**不采信模型自由发挥**：先抽事实（`_retro_facts`）→ 出保底文案（`_retro_rule`）→ 再调模型按四行固定前缀输出。四行全解析到才标 `source="model"`，否则标 `"rule"`，界面上如实显示这段是「模型归纳」还是「事实模板」。**不假装是模型写的。**
-
-这一块的意义比看起来大：它把"这一轮到底办成了什么"变成可读的产物，而不是让人去翻 20 步日志自己总结。
-
-### 8. 可干预：人不是观众
-
-点任意节点打开检查器，按类型给不同动作：
-
-| 节点 | 能做什么 |
-| --- | --- |
-| 接口调用 | 改参数 JSON 后**重跑这一跳**；原参数重试；换成目录里另一条接口跑；跳过这一跳 |
-| 人工节点 | 同意 / 驳回（驳回走补偿流程） |
-| 决策 / 结论 | 看完整理由；干预后点「让 Agent 带着这步改动接着办」 |
-
-干预是真的：`POST /api/intervene` 会**真调一次接口**，把结果作为带「人工」徽标的节点**插回被干预那一步的后面**，再让编排从当前世界状态继续。干预记录留在轨迹里，可追溯。
-
-这也回答了 n8n / Dify 那类工具的一个软肋：它们能编排，但"跑到一半人接手改一个参数再继续"这件事做得很别扭。
-
-### 9. Trace 合同：可审计的骨架
-
-`kernel/trace.py` 定的数据合同，是整个"可审计"的基础：
+**How.** `kernel/core.py` — `Orchestrator`, `Planner`, `Gate`:
 
 ```
-trace = {
-  trace_id, goal, parent, steps[], stats, world, retro
-}
+route → recall by domain → decide next action → execute → observe → decide again → … → completion gate
+```
+
+- `PlannedAction` normalizes "what to do next"; `ExecResult` normalizes "what happened" (`ok`, `status`, `body`, `cost_ms`, `error`). Because both are normalized, the Planner can be swapped for a different model, a rule engine, or a human without touching anything below it.
+- `MAX_STEPS = 14` — the step budget is a hard stop, not a polite request.
+- **Duplicate-call interception**: calling the same tool with the same arguments twice is refused, which is the single most common pathology of small models.
+- Write operations automatically get a required `reason` parameter injected.
+
+**Watch out.** Fourteen steps is tuned for a 4B model. A larger model will usually need fewer, but do not remove the cap: the cap is what turns "runs forever" into "fails visibly".
+
+## 4. The human gate: the model is not allowed to approve itself
+
+**Why.** Approval is the whole point of an enterprise workflow, and it is the first thing a prompt-based agent destroys. "Please do not approve things yourself" in a system prompt is a suggestion; a model under pressure to finish will approve.
+
+**How.** Contracts with risk `approve` carry `needs_human: true`. `approval.*` interfaces permit only `create` / `query` / `urge`. When the orchestrator reaches an approval, it stops, emits a node with edge `wait`, and can only nudge — never decide. The human clicks approve or reject in the canvas; approval resumes the run **from the current world state** (`reset: false`), so the world is not rebuilt and the canvas is not cleared.
+
+This is Camunda's principle applied to agents: **an approval gate is enforced by the orchestrator, not requested of the model.** 67 of the 1,000 contracts are approval-class and every one of them is stopped by the same code path.
+
+**Watch out.** Nothing here has an identity system behind it. `needs_human` is a single bit, and "who is allowed to click approve" is not modeled at all. That is the largest gap between this prototype and anything that could touch money (see [Known limitations](#known-limitations)).
+
+## 5. The completion gate: "done" is checked, not claimed
+
+**Why.** The most common agent failure is not a crash. It is the model writing a confident closing paragraph while the underlying record is still a draft. Users read the paragraph, believe it, and find out a week later.
+
+**How.** After the model emits a conclusion, the orchestrator inspects real state:
+
+- Was the document actually submitted or archived?
+- Was the approval actually created and notified?
+- For a query task, was data actually returned?
+
+If not, the conclusion is rejected and the loop continues. The check is structural and lives in `Gate`, not in the prompt.
+
+**Watch out.** The current rule passes on "approval verified **and** notified", not on "document archived". That is why a trace can say "written off" while the record is still `draft`. The pass condition is genuinely under-specified — see [Open questions](#open-questions-and-roadmap).
+
+## 6. The trace *is* a workflow canvas
+
+**Why.** A step list is a log. A log is unreadable at 20 steps and useless in a meeting. The trace has to be legible as structure, or nobody will trust it enough to approve anything.
+
+**How.** The middle column is a draggable, zoomable canvas. Cards are nodes with an output port on the right and an input port on the left; the line between them carries the outcome in its color and dash pattern.
+
+![Failure side branch](docs/images/画布-失败侧枝.png)
+
+*Old color scheme — shown for layout only; the current skin is the hero image at the top.*
+
+**Layout: steps run vertically, columns advance rightward, branches hang sideways.**
+
+A 20-step trace laid out as one horizontal row needs a dozen screens of horizontal scrolling; laid out as one vertical line it is a noodle with two empty ends. So the primary axis is vertical and the wrap is horizontal:
+
+- **Vertical axis = step order.** The trunk descends, max 5 steps per column, each card tagged `#n` with a status color stripe on its left edge.
+- **Wrap at 5, move right.** Not "fill the row then drop a line" — when a column ends, an **inter-column elbow** runs from its tail (out right → vertically up through the gutter → in right) into the head of the next column. Six columns lay out 20 steps on one screen.
+- **Horizontal axis = branches.** A human-intervention node **does not take a column**; it hangs to the right of the step it intervened on, labelled `#5 补` (a supplement to step 5, not step 6), then elbows back into the trunk. Failed calls grow a narrower side branch (212 px) to the right while the trunk keeps descending; the affected column widens and later columns shift right rather than overlapping.
+- **Rhythm.** Fixed intra-column spacing, 112 px gutters to give the elbowing room, a faint divider every 5 steps with a "step N starts here" tick, so a long chain reads in sections instead of as an even row of blocks.
+
+**Cards have a fixed height; detail lives in the inspector.**
+Cards are 92 px: index, kind, title, one-line summary. Hover lifts the card 2 px and outlines it — **it never expands**, because in a dense layout an expanding card covers the next one. Click opens the right-side inspector with candidate list, request arguments, response body and completion reasoning. "See the structure at a glance" and "not a single character missing" are two different jobs, done separately.
+
+**Full-map mode degrades gracefully.**
+Press `⛶` and, if zoom would drop below 0.58, cards switch to a minimal form (index + kind + title, 44 px) — the whole graph halves in height and every step is still identifiable. `⤢` restores full cards.
+
+**Edge semantics.**
+
+| Edge | Meaning |
+| --- | --- |
+| Solid + ✓ | This hop succeeded (HTTP 2xx) |
+| Dashed + ✗ | This hop failed (4xx/5xx/timeout); the node is outlined in red |
+| Flowing + pulsing port | In flight; a dashed "model is thinking" card is appended |
+| Amber + ⏸ | Stopped at the human gate; the agent may only nudge |
+| Bright solid + ✓ | Conclusion node, already validated by the state machine |
+
+On a failed hop, the edge carries a small label — `retry` / `reroute` / `abandon` / `human skip`.
+
+**Minimap.** A 248×104 thumbnail in the corner, colored by status, with the viewport as a blue rectangle. Click or drag it to jump. On a 20-step trace this is the difference between "navigable" and "lost".
+
+**Manipulation.**
+
+| Action | Result |
+| --- | --- |
+| Drag empty space | Pan |
+| Drag a card | The node follows your pointer and its position is remembered; auto-layout stops moving it |
+| Click a card | Open the inspector |
+| Wheel / `Ctrl+wheel` | Scroll / zoom (0.2–1.4) |
+| `⤢` | Readable fit: follow the latest step, never below 0.62; auto-reserves 424 px when the inspector is open |
+| `⛶` | Full map |
+| `↺` | Discard manual placement, return to auto-layout |
+
+Sidebar collapsing (`◧ prompt` / `catalog ◨`) persists in `localStorage`. Deep links: `#job=<id>` to follow a run, `#q=<question>&go=1` to start one, `#insp=<n>` to open a specific node, `#fit=1` / `#fit=all`, `#nol=1` / `#nor=1` to force collapse.
+
+**Watch out.** The layout is hand-written coordinate math, not a graph engine. Around a thousand nodes it will get slow. Also, the canvas is a single HTML file with no build step and no visual regression tests — restyling is verified by looking at it, which is exactly as reliable as it sounds.
+
+## 7. The retrospective: four sections written by the system about itself
+
+**Why.** After a 22-step trace, the question "so what actually happened?" is answered by whoever is willing to read 22 steps. It should be answered by the system, in four lines, from its own trace.
+
+**How.** When a run ends (or an approval loop closes), the trace is fed back to the model once, producing exactly four sections:
+
+| Section | Content |
+| --- | --- |
+| What was done | Steps taken, real calls made, domains crossed, final state of documents and approvals |
+| What went wrong | Which calls were rejected or timed out, which fields were missing, where it stopped for a human |
+| How it was resolved | Reroutes and retries, backfill writes, approval handed back to a person |
+| What is still open | Approval nobody clicked, record still `draft`, upstream data a human must chase |
+
+Crucially, the implementation **does not trust free-form model output**. It extracts facts (`_retro_facts`), builds a deterministic fallback (`_retro_rule`), then asks the model for four lines with fixed prefixes. Only if all four prefixes parse is the result labelled `source="model"`; otherwise it is labelled `"rule"` and the UI says so. The header literally reads "model summary" or "fact template" — **it never pretends the model wrote the template.**
+
+**Watch out.** The retrospective is one extra model call per run. Set `DEMO_RETRO=0` when latency matters more than the write-up.
+
+## 8. Human-in-the-loop: you are not an audience
+
+**Why.** Watching an agent run is not collaboration. When it is about to call the wrong endpoint with the right intent, a human needs to change one argument and continue — not restart.
+
+**How.** Click any node for the inspector, which offers actions by node kind:
+
+| Node | Available actions |
+| --- | --- |
+| API call | Edit the arguments JSON and **re-run this hop**; retry with original args; substitute another contract from the catalog; skip this hop |
+| Human node | Approve / reject (rejection runs the compensation path) |
+| Decision / conclusion | Read the full reasoning; after intervening, "let the agent continue from this change" |
+
+Intervention is real. `POST /api/intervene` genuinely calls the endpoint, inserts the result as a node carrying a "human" badge **immediately after the intervened step**, and resumes orchestration from the current world state — not from a rebuilt one. The intervention is recorded in the trace and stays there.
+
+This is the awkward spot in n8n / Dify style tools: they orchestrate fine, but "pause mid-run, change one parameter, continue" is clumsy.
+
+## 9. The trace contract: a skeleton you can audit
+
+**Why.** Auditing an agent means answering "what exactly was sent, in what order, on whose authority". That requires a schema, not a JSON blob of log strings.
+
+**How.** `kernel/trace.py`:
+
+```
+trace = { trace_id, goal, parent, steps[], stats, world, retro }
 step  = { i, kind, title, body, edge, tool, http, ok, cost_ms, args, result }
 ```
 
 - `kind ∈ route | retrieve | think | call | human | manual | final | error`
-- `edge = ok | fail | wait | run | end`
+- `edge ∈ ok | fail | wait | run | end`
 
-**三条纪律**：
+**Three rules, enforced in code:**
 
-1. **只追加不改写**。人工审批不回头改旧 trace，而是另起一条带 `parent` 的新 trace——回写旧文件等于篡改审计。
-2. **每步必落成一条边**。没有"隐式"步骤，画布上少一条线就说明少了记录。
-3. **缺值写 None**，不用空字符串、不用 `0` 冒充。
+1. **Append only, never rewrite.** A human approval does not edit the old trace; it starts a new trace with `parent` pointing at the original. Rewriting a trace file is tampering with an audit record.
+2. **Every step becomes an edge.** There are no implicit steps. A missing line on the canvas means a missing record, and that is a bug by definition.
+3. **Missing values are `None`** — not empty strings, not `0`.
 
-`traces\TRC-*.json` 就是落盘的审计样本，随便打开一条都能复现当时每一步的入参出参。
+`traces/TRC-*.json` are the on-disk samples. Open any one and you can replay what each step received and returned.
 
-### 10. 服务壳：四条接口接进别人的系统
+## 10. The service shell: four endpoints to plug into someone else's system
 
-`kernel/service.py`（8010）把内核包成 HTTP 服务，方便接进已有系统：
+**Why.** A prototype that only exists in its own UI cannot be adopted. The kernel has to be callable from the system that already owns the workflow.
 
-| 接口 | 作用 |
+**How.** `kernel/service.py` (port 8010):
+
+| Endpoint | Purpose |
 | --- | --- |
-| `POST /k/run` | 给一个目标，起一条编排（异步，返回 `trace_id`） |
-| `GET /k/trace/{id}` | 拿这条轨迹的完整步骤（画布就是读它） |
-| `POST /k/approve` | 人对人工节点做决定，**另起一条 parent 指向原轨迹的新 trace** |
-| `GET /k/traces` | 列出历史轨迹（服务台启动时拿最近一条） |
+| `POST /k/run` | Start an orchestration; returns a `trace_id` |
+| `GET /k/trace/{id}` | Full steps of a trace (the canvas reads this) |
+| `POST /k/approve` | Record a human decision — **creates a new trace whose `parent` is the original** |
+| `GET /k/traces` | List historical traces (the console loads the most recent at boot) |
 
-`kernel/bridge.py` 负责把演示层 `agent.run` 的产物转成标准 trace；`trace_id` 必须与 job id 一致（不然 approve 会 404——踩过）。
+`kernel/bridge.py` converts the demo layer's `agent.run` output into the standard trace. The `trace_id` must equal the job id; they diverged once, and `approve` 404'd for a while.
 
-### 11. 接口接入器：把企业现有接口接进来
+**Watch out.** `GET /openapi.json` publishes the service's own description, which is also what the console uses as a self-describing discovery target. Nothing authenticates.
 
-`kernel/ingest.py`，三种入口：
+## 11. The ingestor: bring the enterprise's existing APIs in
 
-- **`from_openapi`**：吃 OpenAPI 3 / Swagger 2，`$ref` 能解多层。企业里现成的文档直接倒进来。
-- **`from_form`**：手填表单（系统名、方法、路径、参数），给没有文档的老系统用。
-- **`merge`**：与现有目录合并，**id 冲突以接入方为准**。
+**Why.** Nobody hand-writes 1,000 contracts. The enterprise already has OpenAPI documents, half-broken Swagger files, and ancient systems with neither.
 
-风险自动判：路径含 `approve|authorize|signoff|review` → `approve` + `needs_human`；`GET` → `read`；其余 → `write`，且写操作自动补一个必填 `reason` 字段（留痕从参数层就强制）。
+**How.** `kernel/ingest.py`, three entry points:
 
-### 12. 资产发现：先摸清有哪些接口
+- **`from_openapi`** — OpenAPI 3 and Swagger 2, including multi-level `$ref` resolution.
+- **`from_form`** — a plain form (system, method, path, parameters) for systems that predate documentation.
+- **`merge`** — merge into the existing catalog, **conflicts resolved in favour of the incoming party**.
 
-真实企业里第一步不是编排，是"我们到底有哪些接口"。`kernel/discover.py` 做这件事，**关键在证据分档**——不是所有"扫到的"都能变成契约：
+Risk is inferred automatically: paths containing `approve|authorize|signoff|review` become `approve` + `needs_human`; `GET` becomes `read`; everything else becomes `write` — and write contracts get a required `reason` parameter injected, so the audit trail starts at the parameter layer instead of being bolted on afterwards.
 
-| 档 | 来源 | 能干什么 |
+**Watch out.** Risk inference is a heuristic on path strings. `POST /order/cancel` is a write with a human consequence and will be classified as a plain write. Use the form entry point to correct it.
+
+## 12. Asset discovery: find out what APIs exist before you orchestrate them
+
+**Why.** In a real enterprise the first task is not orchestration, it is inventory: "what APIs do we even have, on which hosts, on which ports". And the second, harder task is: "which of these counts as evidence that an API exists, versus which is just a string that looked like a path".
+
+**How.** `kernel/discover.py` classifies by **evidence grade**, which is the whole point:
+
+| Grade | Source | What it is allowed to produce |
 | --- | --- | --- |
-| **L1** | 自描述文档（OpenAPI / Swagger / `/api-docs`） | 直接转契约（方法 + 路径 + 参数都有） |
-| **L2** | 页面与 JS 里的字面路径 | 只能登记候选 —— **抽出来的只有路径、没有方法，不足以转契约** |
-| **L4** | HAR 真实流量 | 能转契约（method + status 都是真的），数字/UUID/日期自动模板化成 `{id}`/`{uuid}`/`{date}` |
-| **L5** | 字典探测 | 默认关闭，噪音太大 |
+| **L1** | Self-describing docs (OpenAPI / Swagger / `/api-docs`) | Contracts directly — method, path and parameters are all present |
+| **L2** | Literal paths found in HTML and JS | **Candidates only** — a path with no method is not a contract |
+| **L4** | HAR captures of real traffic | Contracts — method and status are observed facts; numeric ids, UUIDs, dates and long hex are templated to `{id}` / `{uuid}` / `{date}` / `{hash}` |
+| **L5** | Dictionary probing | Off by default; too noisy to be useful |
 
-一句话原则：**只有"文档"和"真实流量"算可转契约的证据；JS 抽出来的只能当线索。**
+One sentence: **only documentation and real traffic count as evidence; paths scraped from JavaScript are leads, not contracts.**
 
-端口支持范围写法：`8000-8100,8443`（闭区间，单段上限 256 个，防止打崩内网）。
+Port ranges are supported: `8000-8100,8443` — closed intervals, capped at 256 ports per segment so a typo cannot sweep a /16.
 
-### 13. 资产台账：Excel 里标一遍，导回来就成了契约
+**Watch out.** Scanning your own machine discovers your own services. A run against localhost pulled 90 endpoints from an unrelated internal backend and 9 from the console itself; both had to be cleaned out of the catalog by hand. There is no "exclude discovered infrastructure from recall" feature yet.
 
-这是最贴实际工作流的一环。`kernel/ledger.py`：
+## 13. The asset ledger: mark it up in Excel, import it back as contracts
 
-**导出**（`GET /k/assets/ledger.csv`）：UTF-8 BOM + CRLF、中文表头，Excel 打开不乱码。11 列：
+**Why.** This is the step that actually fits how IT departments work. Not "run a scanner and trust it", but "here is a spreadsheet, a human decides, the decisions come back as contracts".
 
-| 只读证据列（不可改） | 可编辑列（人来填） |
+**How.** `kernel/ledger.py`:
+
+**Export** — `GET /k/assets/ledger.csv`, UTF-8 with BOM and CRLF line endings, Chinese headers, so Excel opens it without mojibake. Eleven columns, split by **who is allowed to edit what**:
+
+| Read-only evidence (do not edit) | Editable decisions |
 | --- | --- |
-| 资产 / 主机 / 端口 / 证据 / 已知参数 / 样本 | 方法 / 路径 / **是否接入** / 负责人 / 备注 |
+| asset / host / port / evidence / known parameters / sample | method / path / **include?** / owner / note |
 
-**怎么用**：把 CSV 拖进 Excel → 给缺方法的行补上方法 → 决定哪些接（`y`）、哪些先跳过（`n`）、哪些下线（`del`）→ 填负责人 → 一键导回。
+**Workflow** — drop the CSV in Excel → fill in method where it is missing → decide `y` (include), `n` (skip for now), `del` (take offline) → assign an owner → import back with one click.
 
-**三条写进代码的规矩**：
+**Three rules baked into the code:**
 
-1. **稳定指纹**：`host + port + method + path` 生成确定性 id，重复导不会重复建（幂等，`selftest` 里有断言）。
-2. **证据列不可改**：来源、样本这些是可核对的东西，人改了就没法审计。
-3. **不替人做决定**：`是否接入` 只有**明确标 `y`** 才注册，留空不算。导出时只有"已经在目录里"的行才写 `y`（表示当前已上线），其余一律 `n`。
+1. **Stable fingerprint.** The id is derived from `host + port + method + path`, so importing the same file twice creates nothing new. There is an assertion for exactly this in `selftest`.
+2. **Evidence columns are immutable.** Source and sample are the things an auditor checks. If they are editable, they are not evidence.
+3. **Never decide for the human.** A contract is registered **only when the cell explicitly says `y`**; blank does not count. On export, only rows that are *already* in the catalog are written as `y` (meaning "currently live"); everything else is `n`.
 
-第 3 条是踩出来的。原来按"有方法就默认接"，结果一次导入把扫到的 11 条自家接口全灌回了业务目录。**机器替人勾一次勾，代价是一整个目录被污染。**
+Rule 3 was learned the hard way. The first version defaulted to `y` whenever a method was present, and a single import silently registered 11 of our own service endpoints into the business catalog. **One machine-made tick, one polluted catalog.**
 
-人工还能直接加行——扫描扫不到的老系统，手填一行就能变成契约。路径里的 `{id}` 自动变必填、写操作自动补 `reason`。
+Humans can also add rows the scanner never saw — an old system with no docs becomes a contract by typing one row. A `{id}` in the path automatically becomes a required parameter; write operations automatically gain `reason`.
 
-### 14. 上线与下线：演示的 1000 条要能删
+**Watch out.** `del` matches by domain prefix + path, deliberately **not** by reconstructing an id. The first implementation reconstructed ids and produced `api._ask` for rows whose method cell was empty, so it deleted 1 of the 2 rows asked for. Matching on prefix + path also handles method-less rows correctly.
 
-演示用的 1000 条，真上企业部署时不可能全留着。所以下线做成**墓碑表**，不动原始目录：
+## 14. Online and offline: the demo thousand must be removable
+
+**Why.** The demo ships 1,000 contracts because that is the point of the demo. A real deployment will keep perhaps 40 of them. Deleting catalog entries is unacceptable — it destroys the seed and makes recovery impossible. So removal has to be reversible by construction.
+
+**How.** Removal is a **tombstone table**:
 
 ```
-POST /k/contracts/delete  {ids:[...]} | {prefix:"led_"} | {domain:"fin.expense"}
-POST /k/contracts/restore 同上 —— 撤回下线
-GET  /k/health            → deleted 条数、registry_active 有效接入数
+POST /k/contracts/delete   {ids:[...]} | {prefix:"led_"} | {domain:"fin.expense"}
+POST /k/contracts/restore  same selectors — undo
+GET  /k/health             → deleted count, registry_active
 ```
 
-- 三种选法：精确 `ids`、按 id 前缀 `prefix`、按域 `domain`（`fin.expense` 同时匹配 `domain=fin_expense` 和 id 前缀，写哪种都行）。
-- 只写 `deleted.json`（`{"ids":[...]}`），**`catalog.json` / `registry.json` 一个字不动**，所以恢复是无损的。
-- 编排召回读过滤后的目录，下线的契约当场消失，不会因为"文件里还在"被模型翻出来。
-- 台账里也能下线：`是否接入` 填 `del`，与注册共用同一张表、同一次导入。
+- Three selectors: exact `ids`, id `prefix`, or `domain` (which matches both `domain=fin_expense` and the id prefix, so `fin.expense` works as a human would type it).
+- Only `deleted.json` is written (`{"ids":[...]}`). **`catalog.json` and `registry.json` are not touched**, which is what makes restore lossless.
+- Recall reads the filtered view, so a retired contract disappears from the model's toolbox immediately — it cannot be found "because it is still in the file".
+- The ledger can retire too: put `del` in the `include?` column, same sheet, same import.
 
-页面上三种入口：目录表每行 `✕`、底部按前缀/域批量下线、「恢复上次下线」一键撤回。
+Three UI entry points: `✕` per row, a bulk selector at the bottom of the catalog table, and a "restore last batch" button.
 
-实测：按 `fin.expense` 下线 88 条（目录 1018→930），恢复后 88 条全回来（→1018）；单条删/恢复各 1 条；台账里两行 `/api/ask` 标 `del`，两条都精确下线（**方法列为空也能删**——匹配靠域名前缀 + 路径，不猜 id）。
+**Measured.** `{"domain":"fin.expense"}` → 88 contracts retired (active pool 1018 → 930); restore → all 88 back (→ 1018). Single delete/restore, one each. Two `/api/ask` rows marked `del` in the ledger → exactly those two retired, including the one whose method cell was empty.
 
-### 15. 模型网关：换模型不改代码
+**Watch out.** The tombstone table is global. Multi-environment or multi-tenant deployments need one per environment, and nothing here implements that. There is also no permission model: anyone who can reach the endpoint can retire anything.
 
-`kernel/llm.py` + `models.json`，四类后端统一封装：
+## 15. The model gateway: swap models without touching code
 
-| 类型 | 说明 |
+**Why.** Model choice is a moving target — today a local 4B, tomorrow a hosted model for planning and a cheap one for ranking. Hard-coding one client in the orchestrator means every swap is a refactor.
+
+**How.** `kernel/llm.py` + `models.json` unify four backend families:
+
+| Type | Covers |
 | --- | --- |
-| `ollama` | 本机/局域网 Ollama，`DEMO_OLLAMA` 统一覆盖 base_url |
-| `openai` | OpenAI 及所有兼容接口（DeepSeek、Moonshot、vLLM、one-api…） |
+| `ollama` | Local or LAN Ollama; `DEMO_OLLAMA` overrides `base_url` for all of them |
+| `openai` | OpenAI and every compatible endpoint (DeepSeek, Moonshot, vLLM, one-api, …) |
 | `anthropic` | Claude |
 | `gemini` | Google |
 
-`roles` 把 planner / rank / retro 三个角色分别绑到不同后端——可以"便宜的模型做召回排序，好的模型做编排决策"。
+`roles` binds three roles — `planner`, `rank`, `retro` — to different backends, so a cheap model can rank recall while a better model plans.
 
-**key 只存环境变量名**（`api_key_env`），`models.json` 里永远不出现明文 key。这是有意的：配置文件一旦进 git，明文 key 就跟着进 git 了。
+**API keys are stored as environment variable names only** (`api_key_env`). `models.json` never contains a literal key, deliberately: a config file that goes into git takes its secrets into git with it. The console can test a connection (`POST /k/models/test`), switch the active model, and add a backend.
 
-服务台里能直接试连（`POST /k/models/test`）、切换当前模型、加后端。
-
-## 四个不糊弄的设计点
-
-1. **不把 1000 个工具塞进上下文**：上下文只放 16 条召回 + 5 个平台原语；缺能力时模型自己 `catalog.search`。
-2. **收尾要过状态机**：模型说"办完了"不算，编排层查真实世界状态，不过就打回。
-3. **审批不许自批**：`approve` 类接口 `needs_human` 为真，人在界面点同意才推进。闸门是代码，不是提示词。
-4. **查询不越权**：路由判 `query` 时，写接口从工具箱里**物理移除**，模型想写也没得写。
-
-## 目录结构
-
-```
-api-universe-demo/
-├── kernel/                  ★ 可复用骨架（产品线主体）
-│   ├── contracts.py         契约校验、索引、摘要、闸门策略
-│   ├── spec.py              参数格式 v2（类型/必填/示例/正则/枚举/范围）+ 体检
-│   ├── core.py              Orchestrator / Gate / ExecResult / PlannedAction
-│   ├── trace.py             Trace 合同 + 校验（只追加、每步成边、缺值 None）
-│   ├── view.py              trace → 画布认的扁平字段（换前端只改这里）
-│   ├── adapters.py          DemoWorld / HttpGateway / ToolBridge
-│   ├── bridge.py            演示产物 → 标准 trace
-│   ├── service.py           8010 服务壳（run/trace/approve/traces/…）
-│   ├── ingest.py            OpenAPI3 / Swagger2 / 表单 → 契约，风险自动判
-│   ├── llm.py               模型网关（ollama/openai/anthropic/gemini + roles）
-│   ├── discover.py          资产发现（端口范围、L1-L5 证据、HAR、路径抽取）
-│   ├── ledger.py            台账往返（11 列、三值、稳定指纹、幂等）
-│   ├── ui.html              服务台单文件页面
-│   ├── selftest.py          自检（约 46 项，不调模型，2 秒）
-│   ├── test_service.py      服务台集成测试（16 项，真调模型 ~60 秒）
-│   └── README.md            内核层详细说明
-├── gen_catalog.py           1000 条契约生成器
-├── catalog.json            种子契约（1000 条 / 13 域）
-├── catalog_v2.json         参数格式 v2 目录（内核优先读）
-├── catalog.csv / stats      给 Excel 看 / 统计
-├── retrieval.py             BM25 + bge 混合召回（0.35/0.65，按域配额 16+5）
-├── runtime.py               有状态企业世界（11 个接口真改状态，其余按契约模拟）
-├── agent.py                 编排 + 收尾闸门 + 四段自评
-├── server.py                8099（标准库 HTTP，异步 job + 轮询）
-├── ui.html                  画布单文件页面（约 74KB）
-├── smoke_test.py            20 条断言，验状态机与主线
-├── e2e_test.py              24 条断言，走 HTTP 的端到端验收
-├── models.json              模型后端配置（key 只存环境变量名）
-├── registry.json            已接入的接口
-├── assets.json              资产发现结果
-├── deleted.json             下线墓碑表（有下线才生成）
-└── traces/                  轨迹审计样本 TRC-*.json
-```
-
-## HTTP 接口清单
-
-**画布服务 8099**
-
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| GET | `/` | 画布页面（每次重读 ui.html，改完刷新即可） |
-| POST | `/api/ask` | 提问，返回 job id |
-| GET | `/api/job/{id}` | 轮询，边跑边出轨迹 |
-| POST | `/api/intervene` | 人工干预：`retry / rerun / choose / skip` |
-
-**服务台 8010**
-
-| 方法 | 路径 | 说明 |
-| --- | --- | --- |
-| GET | `/k/health` | 契约数、种子数、接入数、已下线数、格式问题、busy、模型 |
-| GET | `/k/contracts?q=&risk=` | 搜契约 |
-| GET | `/k/spec/{id}` | 看某条契约的完整参数格式 |
-| GET | `/k/registry` | 已接入目录（自动过滤下线） |
-| GET | `/k/assets` | 资产发现结果 |
-| GET | `/k/assets/ledger.csv` | **导出台账**（BOM + 中文表头） |
-| POST | `/k/assets/from-ledger` | **导回台账** → 生成契约 |
-| POST | `/k/discover` | 扫资产：`{target, ports, max_hosts, timeout}` |
-| POST | `/k/assets/from-har` | 导入 HAR 流量 |
-| POST | `/k/assets/to-contracts` | 候选端点转契约 |
-| POST | `/k/ingest` | 接接口：OpenAPI / 表单 / 直接给契约 |
-| GET/POST | `/k/models` | 看/改模型池 |
-| POST | `/k/models/test` | 试连 |
-| POST | `/k/run` | 起一条编排 |
-| GET | `/k/trace/{id}` | 取轨迹 |
-| POST | `/k/approve` | 人工审批（另起父子 trace） |
-| **POST** | **`/k/contracts/delete`** | **下线**（ids / prefix / domain） |
-| **POST** | **`/k/contracts/restore`** | **撤回下线** |
-| GET | `/k/ui` | 服务台页面 |
-| GET | `/openapi.json` `/k/openapi.json` | 自身接口的自描述 |
-
-![服务台](docs/images/kernel-v2.png)
-
-## 实测与回归
-
-三层测试，都能自己复跑：
-
-```powershell
-python -m kernel.selftest     # 约 46 项，不调模型，约 2 秒
-python -m kernel.test_service # 16 项，需 8010 在跑 + 模型可用，约 60 秒
-python smoke_test.py          # 20 条断言：状态机与主线
-python e2e_test.py            # 24 条断言：走 HTTP 的端到端
-```
-
-最近一次全量结果：
-
-| 测试 | 结果 |
-| --- | --- |
-| `kernel.selftest` | 全过（46 项，含端口范围解析、文档端点、台账 BOM、默认不替人勾、幂等、`del` 精确匹配） |
-| `kernel.test_service` | 16 项全过（`contracts=1009 / spec_problems=0`） |
-| `smoke_test.py` | ALL PASS（1000 接口 / 67 条审批类） |
-| `e2e_test.py` | 24 通过 0 失败 |
-
-真实调用的数字（4B 小模型，本机 CPU 推理）：一条 25 步的编排约 **58.8 秒**跑完。轨迹里的 HTTP 码、耗时都是当次实测。
-
-## 已知缺陷（别当成生产能力）
-
-如实列，不藏：
-
-1. **989 个接口是模拟的**。除 11 个关键接口外，其余按契约结构造返回值，"成功"不代表业务真的发生。
-2. **单进程单任务**。同一时刻只跑一条轨迹，状态是全局的，不是多租户。
-3. **4B 小模型会多绕几步**。所以配了 14 步上限、重复调用拦截、收尾闸门兜底。
-4. **审批时钟是压缩的**。用"每查一次 +8 小时"，不是真实定时器。
-5. **收尾闸门口径有争议**。放行条件是「审批已核实 + 已通知」而非「单据归档」，所以会出现"结论说核销完了、单据还是 draft"。这条口径没定。
-6. **下线是全局的**。墓碑表只有一份 `deleted.json`，多环境/多租户得各存各的，现在没分。
-7. **下线没有权限控制**。谁能下谁不能下没做，这层要和身份体系一起做。
-8. **台账里的 `del` 只对扫描来的契约有效**。它按 host+port 推域名前缀（`led_*`/`flow_*`），手工录入的（`erpv.*`）不在台账里，只能走界面按前缀/域下线。
-9. **JS 抽出的路径不能转契约**。只有路径没有方法，只能登记候选。
-10. **发现来源没有分组**。扫到自家基础设施（比如正在跑的 8631 前端）会 90 个接口全进目录、干扰召回，目前靠人工清理。
-11. **没有身份与权限体系**。这是真实落地的真正底座缺口，本项目只留了 `needs_human` 这种最小闸门。
-12. **前端是单文件、无构建、无测试**。改样式靠肉眼验收，没有视觉回归。
-13. **画布布局是手写坐标**，不是图形引擎。节点上千会卡。
-
-## 和商用产品比，能买到什么、买不到什么
-
-做过一轮对标（SAP Joule、Salesforce Agentforce、UiPath Maestro、ServiceNow、Workato、用友 BIP、金蝶 Agent Studio、飞书 aily/钉钉工作流、Hitpoint XAgent、Xyner、Hubler，以及开源 Dify / n8n / LangGraph / Langflow / Camunda 8）。
-
-结论：**「编排 + 治理 + 连接器」能买；「业务契约目录 + 收尾状态机闸门 + 自评复盘」这三件合一，买不到。**
-
-- 编排画布、可视化、HITL 检查点、全审计 —— 商用品都有，而且更成熟。本项目在这几项上不是对手。
-- 但商业品的"工具"通常是粗颗粒的（一个系统一个连接器），不会替你维护"1000 个业务接口的参数格式、风险等级、幂等、补偿、审批属性"这层目录；也很少把"什么算办完了"写成状态机闸门；更不会在收尾时自己写四段复盘。
-
-所以本项目的定位不是替代它们，而是**补它们缺的那一层**：业务契约目录 + 闸门 + 审计轨迹。编排引擎、连接器、身份权限，能买就买。
-
-## 声明
-
-**请在动手之前读完这一段。**
-
-1. **本项目仅用于技术学习与交流**（study / research / discussion only）。它是原型，不是产品，不构成任何可上线的方案。
-2. **不授权任何实际部署或业务使用**。包括但不限于：接入真实生产系统、处理真实业务数据、作为企业内部工具、对外提供服务、二次封装后商业售卖。
-3. **作者明确不授权大庆油田及其下属单位、关联单位、外包服务商使用本项目任何内容**（代码、文档、设计、截图、思路）。其他任何单位或个人的使用，同样需要作者事先书面许可。
-4. 允许的行为：阅读代码、学习设计、在自己的实验环境里跑一遍、在注明出处的前提下引用思路用于讨论与写作。
-5. 代码按现状提供（as-is），不附带任何明示或暗示的担保。因使用本项目造成的任何后果由使用者自行承担。
-6. 仓库内含的 1000 条"企业接口契约"是**合成数据**，不对应任何真实企业的真实系统；其中的业务域划分、命名、参数均为虚构示例。
-
-> 之所以写这么硬，是因为这套东西的形态（接口目录 + 编排 + 闸门 + 审计）离"能真的动生产数据"只差一步配置。原型和生产力工具之间的那条线，只能靠这句话来划。
+**Watch out.** The gateway normalizes chat completions, not tool-calling dialects. It does not reproduce provider-specific function-calling or streaming semantics.
 
 ---
 
-## 参考与致谢
+# Part IV — Reference
 
-设计上受这些公开工作影响：Camunda 8（人工闸门由 BPMN 强制，不靠提示词）、n8n / Dify（画布交互范式）、LangGraph（状态机式编排）、AWS Bedrock AgentCore（语义层 + 连接器分层）、以及 BM25 / bge 这些基础检索工作。**没有直接拷贝上述项目的代码。**
+## Four design points that do not cut corners
 
-四个设计纪律来自踩坑：闸门必须是代码、语义判定必须走模型（不许词表正则硬判）、台账不替人做决定、派生层可整层重抽而原始事实不可改。
+1. **Do not put 1,000 tools in the context.** 16 recalled contracts + 5 platform primitives; the model calls `catalog.search` when it needs more.
+2. **Completion must pass a state machine.** "Done" is a checked property of the world, not a sentence the model produced.
+3. **Approval cannot be self-approved.** `approve` contracts carry `needs_human`; a human click advances the run. The gate is code.
+4. **Queries cannot escalate.** When the router classifies the goal as `query`, write contracts are **physically removed** from the toolbox. The model cannot write what it cannot see.
+
+## Repository layout
+
+```
+api-universe-demo/
+├── kernel/                  ★ the reusable skeleton (the product line)
+│   ├── contracts.py         contract validation, indexing, briefs, gate policy
+│   ├── spec.py              schema v2 (type/required/example/pattern/enum/range) + lint
+│   ├── core.py              Orchestrator / Gate / ExecResult / PlannedAction
+│   ├── trace.py             trace contract + validation (append-only, every step an edge)
+│   ├── view.py              trace → flat fields the canvas understands (swap UI here)
+│   ├── adapters.py          DemoWorld / HttpGateway / ToolBridge
+│   ├── bridge.py            demo output → standard trace
+│   ├── service.py           8010 shell (run / trace / approve / traces / …)
+│   ├── ingest.py            OpenAPI3 / Swagger2 / form → contracts, risk inference
+│   ├── llm.py               model gateway (ollama / openai / anthropic / gemini + roles)
+│   ├── discover.py          asset discovery (port ranges, L1–L5 evidence, HAR, path extraction)
+│   ├── ledger.py            ledger round trip (11 columns, three values, fingerprints, idempotence)
+│   ├── ui.html              console page, single file
+│   ├── selftest.py          self-test (≈46 assertions, no model, ~2 s)
+│   ├── test_service.py      service integration tests (16 assertions, real model, ~60 s)
+│   └── README.md            kernel-layer notes (Chinese)
+├── gen_catalog.py           generates the 1,000 contracts
+├── catalog.json             seed contracts (1,000 / 13 domains)
+├── catalog_v2.json          schema-v2 catalog (kernel reads this first)
+├── catalog.csv / stats      spreadsheet view / statistics
+├── retrieval.py             BM25 + bge hybrid recall (0.35/0.65, quotas 16 + 5)
+├── runtime.py               stateful enterprise world (11 interfaces mutate real state)
+├── agent.py                 orchestration + completion gate + retrospective
+├── server.py                8099 (stdlib HTTP, async job + polling)
+├── ui.html                  canvas page, single file (~74 KB)
+├── smoke_test.py            20 assertions on the state machine and main line
+├── e2e_test.py              24 HTTP-level assertions
+├── models.json              model backends (keys are env-var names only)
+├── registry.json            onboarded interfaces
+├── assets.json              discovery results
+├── deleted.json             tombstone table (created when something is retired)
+└── traces/                  audit samples, TRC-*.json
+```
+
+## HTTP API reference
+
+### Canvas server, port 8099
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/` | Canvas page; re-reads `ui.html` on every request, so edits are live |
+| POST | `/api/ask` | Start a run, returns a job id |
+| GET | `/api/job/{id}` | Poll; the trace streams in while it runs |
+| POST | `/api/intervene` | `{step_idx, action: retry\|rerun\|choose\|skip, tool?, args?, job_id?}` |
+
+### Console server, port 8010
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/k/health` | contracts, seed, registry, registry_active, deleted, schema problems, busy, model |
+| GET | `/k/contracts?q=&risk=` | Search contracts |
+| GET | `/k/spec/{id}` | Full parameter schema for one contract |
+| GET | `/k/registry` | Onboarded catalog, tombstoned entries already filtered out |
+| GET | `/k/assets` | Discovery results |
+| GET | `/k/assets/ledger.csv` | **Export ledger** (BOM + Chinese headers) |
+| POST | `/k/assets/from-ledger` | **Import ledger** → contracts |
+| POST | `/k/discover` | `{target, ports, max_hosts, timeout}` |
+| POST | `/k/assets/from-har` | `{har, host}` |
+| POST | `/k/assets/to-contracts` | `{picks, dry_run}` |
+| POST | `/k/ingest` | `{openapi \| form \| contracts, prefix, owner, dry_run}` |
+| GET/POST | `/k/models` | Inspect / modify the model pool |
+| POST | `/k/models/test` | Connection test |
+| POST | `/k/run` | `{goal, scenario, mode}` → `trace_id` |
+| GET | `/k/trace/{id}` | Fetch a trace |
+| POST | `/k/approve` | `{trace_id, decision}` → new trace with `parent` |
+| **POST** | **`/k/contracts/delete`** | **Retire** `{ids \| prefix \| domain, dry_run}` |
+| **POST** | **`/k/contracts/restore`** | **Un-retire** |
+| GET | `/k/ui` | Console page |
+| GET | `/openapi.json`, `/k/openapi.json` | Self-description |
+
+### Examples
+
+```bash
+# start an orchestration
+curl -s -X POST http://127.0.0.1:8010/k/run \
+  -H "Content-Type: application/json" \
+  -d '{"goal":"Reimburse my Shanghai trip; project P-8821 is missing on the expense report","scenario":"standard","mode":"normal"}'
+# → {"ok":true,"trace_id":"TRC-9F88B59A5D"}
+
+# approve the human gate (starts a child trace)
+curl -s -X POST http://127.0.0.1:8010/k/approve \
+  -H "Content-Type: application/json" \
+  -d '{"trace_id":"TRC-9F88B59A5D","decision":"approve"}'
+
+# retire a whole domain, dry run first
+curl -s -X POST http://127.0.0.1:8010/k/contracts/delete \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"fin.expense","dry_run":true}'
+
+# undo it
+curl -s -X POST http://127.0.0.1:8010/k/contracts/restore \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"fin.expense"}'
+
+# scan a port range and build an inventory
+curl -s -X POST http://127.0.0.1:8010/k/discover \
+  -H "Content-Type: application/json" \
+  -d '{"target":"127.0.0.1","ports":"8000-8100,8443","max_hosts":16,"timeout":2}'
+```
+
+## Tests and measured numbers
+
+```powershell
+python -m kernel.selftest      # ≈46 assertions, no model, ~2 s
+python -m kernel.test_service  # 16 assertions, needs 8010 + a live model, ~60 s
+python smoke_test.py           # 20 assertions: state machine and main line
+python e2e_test.py             # 24 assertions over real HTTP
+```
+
+Latest full run:
+
+| Suite | Result |
+| --- | --- |
+| `kernel.selftest` | all pass (46 assertions: port range parsing, doc endpoints, ledger BOM, no-default-to-yes, idempotence, exact `del` matching) |
+| `kernel.test_service` | 16/16 (`contracts=1009`, `schema problems=0`) |
+| `smoke_test.py` | ALL PASS (1,000 contracts, 67 approval-class) |
+| `e2e_test.py` | 24 passed, 0 failed |
+
+Measured on CPU with a 4B model: a 25-step orchestration completes in **58.8 s**. Every latency in a trace is measured, not simulated.
+
+## Known limitations
+
+Stated plainly, because a prototype that hides its edges is a liability:
+
+1. **989 of 1,000 interfaces are simulated.** They return contract-shaped values. Only 11 hero interfaces mutate real in-process state.
+2. **Single process, single run.** One trace at a time; global world state; not multi-tenant.
+3. **A 4B model takes extra steps.** Hence the 14-step budget, duplicate-call interception and completion gate.
+4. **The approval clock is compressed.** "+8 hours per query" rather than real timers.
+5. **The completion rule is under-specified.** It passes on "approval verified **and** notified", not "document archived", so a trace can claim completion while the record is `draft`.
+6. **Retirement is global.** One `deleted.json`; multi-environment deployments need one each.
+7. **No authorization on retirement.** Anyone who can call the endpoint can retire anything.
+8. **Ledger `del` only works for discovered contracts.** It derives a domain prefix from `host + port` (`led_*`, `flow_*`); hand-written contracts (`erpv.*`) are not in the ledger and must be retired by prefix or domain.
+9. **Paths scraped from JS cannot become contracts.** No method, no contract.
+10. **No grouping of discovery sources.** Scanning localhost pulls your own infrastructure into the catalog; cleaned by hand today.
+11. **No identity or permission layer.** The real foundation gap for any deployment. This repo has only the minimal `needs_human` bit.
+12. **The frontend is a single file with no build and no tests.** Restyling is verified by eye; there is no visual regression.
+13. **Layout is hand-written coordinate math.** Around a thousand nodes it will slow down.
+
+## What you can buy, and what you cannot
+
+A round of competitive benchmarking covered SAP Joule, Salesforce Agentforce Operations, UiPath Maestro, ServiceNow, Workato, Yonyou BIP 6, Kingdee Agent Studio, Feishu aily / DingTalk workflows, Hitpoint XAgent, Xyner, Hubler, and the open-source stack (Dify, n8n, LangGraph, Langflow, Camunda 8).
+
+Conclusion: **orchestration + governance + connectors can be bought. The combination of "business contract catalog + completion state machine + self-written retrospective" cannot.**
+
+- Orchestration canvases, visual builders, HITL checkpoints and full audit trails: commercial products do all of this better. This repo is not a competitor there.
+- What commercial products generally do *not* ship: a curated catalog of 1,000 business contracts with schemas, risk class, idempotency, compensation and approval attributes; a written state machine for "what counts as done"; a system that writes its own four-section retrospective from its own trace.
+
+So the positioning is not replacement. It is **the missing layer**: contract catalog + gates + audit trail. For the orchestration engine, the connectors and the identity system, buy them.
+
+## Open questions and roadmap
+
+Two product decisions are still unpinned, and both matter more than another feature:
+
+1. **Who defines "done"?** Should the completion criterion be inferred by the model from the goal, or supplied by a human as an explicit "completion conditions" table? Inference is flexible and unauditable; a table is auditable and rigid. Current code does neither cleanly — it checks a hard-coded rule.
+2. **Should the Planner be extracted?** Pulling planning out into its own module and letting it derive completion criteria from the goal are probably the same change, and should probably be done together.
+
+Roadmap sketch (v0.2.5 → v1.0): extract the Planner, make completion criteria explicit and configurable, add per-environment tombstone tables, add a minimal identity/authorization layer, and give the canvas a headless visual regression test.
+
+## Glossary
+
+| Term | Meaning here |
+| --- | --- |
+| **Contract** | One API: id, method, path, risk class, parameter schema, business description |
+| **Recall** | Selecting ~16 contracts out of 1,000 for the model's context |
+| **Gate** | A code-enforced checkpoint (approval, completion, permission-to-write) |
+| **Trace** | The append-only, auditable record of a run |
+| **Step / edge** | A node and the outcome of the hop that led to it |
+| **Tombstone** | The record of a retired contract; removal that is reversible by construction |
+| **Evidence grade** | How strongly a discovery source proves an API exists (L1 doc, L2 path string, L4 traffic) |
+| **Ledger** | The 11-column spreadsheet that carries human decisions back into the catalog |
+
+## License and disclaimer
+
+**Read this section before you do anything with the code.**
+
+1. **This project is for study, research and discussion only.** It is a prototype, not a product, and not a deployable design.
+2. **No permission is granted for deployment or business use.** Not for connecting to real production systems, not for processing real business data, not as an internal enterprise tool, not as a service for third parties, not repackaged and sold.
+3. **The author expressly does not grant permission to Daqing Oilfield (大庆油田) and any of its subordinate, affiliated or contracted entities** — nor to any other organization or individual — to use this project in any way beyond reading it. Evaluation, pilot deployment, integration and derivative development by such entities are all unauthorized. Any use beyond reading and study requires prior written permission from the author.
+4. Permitted: reading the code, studying the design, running it locally in your own sandbox, and quoting design ideas with attribution in discussion or writing.
+5. Provided **as is**, without warranty of any kind. Any consequence of use is borne by the user.
+6. The 1,000 "enterprise API contracts" shipped here are **synthetic data**. They describe no real enterprise, vendor or process. Domain names, identifiers, parameters and descriptions are fictional examples.
+
+The full text, in English and Chinese, is in [LICENSE](LICENSE).
+
+> The license is written this hard for one reason: the shape of this thing — contract catalog + orchestration + gates + audit trail — is one configuration file away from touching production data. The line between "prototype" and "production tool" has to be drawn in a sentence, because it will not be drawn by the code.
+
+## References
+
+Design influences from public work: Camunda 8 (human gates enforced by BPMN, not by prompting), n8n and Dify (canvas interaction idioms), LangGraph (state-machine-style orchestration), AWS Bedrock AgentCore (semantic layer + connector separation), and the underlying retrieval work — BM25 and `bge` embeddings. **No code was copied from these projects.**
+
+Four of the design rules came out of failures: gates must be code; semantic decisions must go through a model, never a keyword list or a regex; the ledger must not decide for the human; derived layers can be rebuilt wholesale while source facts cannot be edited.
