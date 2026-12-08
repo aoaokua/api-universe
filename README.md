@@ -107,6 +107,23 @@ The mainstream way to build a tool-using agent is to hand the model a list of to
 1. **Space.** A single contract with a real parameter schema is 200–600 tokens. One thousand of them is well past any context window, and past the point where models attend to the middle of a long list.
 2. **Precision.** Even if it fit, selection accuracy degrades as the list grows — the model picks something plausible-sounding rather than something correct, and the failure is silent.
 
+### Measured, not asserted
+
+`python bench_context.py` counts the actual footprint, using the real retriever (hybrid BM25 + bge, cached index) on a real goal — not an estimate of what it "might" cost:
+
+| Representation | Items | Characters | ≈ tokens |
+| --- | --- | --- | --- |
+| 1,000 contracts, full JSON | 1,000 | 1,081,784 | 328,815 |
+| 1,000 contracts, minimal brief (id / risk / route / title / desc / field list) | 1,000 | 168,437 | 64,027 |
+| 16 recalled, full JSON | 16 | 17,502 | 5,326 |
+| 16 recalled, minimal brief | 16 | 2,946 | **1,118** |
+
+- Full catalog ≈ **11 × 32k windows**. Truncating to minimal briefs still needs **2 windows** (196% of one).
+- 16 recalled contracts in brief form ≈ 1,118 tokens — **3.4% of one 32k window**.
+- Volume ratio, full catalog vs 16 briefs: **367×**.
+
+Token counts are estimated (`cjk/1.2 + other/4`), not tokenizer-measured — the exact number depends on the model. The conclusion does not: "put 1,000 tools in the context" is not a design preference, it is eleven windows of text that do not exist, and two windows even after you strip everything but the field names.
+
 This repo demonstrates the other route:
 
 > **Do not put 1,000 tools in the context. Put sixteen of them there.**
@@ -551,6 +568,8 @@ api-universe-demo/
 │   ├── test_service.py      service integration tests (16 assertions, real model, ~60 s)
 │   └── README.md            kernel-layer notes (Chinese)
 ├── gen_catalog.py           generates the 1,000 contracts
+├── bench_context.py         context-cost measurement (≈ token footprint, reproducible)
+├── bench_context.json       its output — the numbers cited above come from here
 ├── catalog.json             seed contracts (1,000 / 13 domains)
 ├── catalog_v2.json          schema-v2 catalog (kernel reads this first)
 ├── catalog.csv / stats      spreadsheet view / statistics

@@ -1,0 +1,52 @@
+{
+  "query": "帮我报销上周去上海的差旅，报销单里项目 P-8821 缺信息，该找谁补",
+  "retrieval_mode": "hybrid",
+  "k": 16,
+  "rows": {
+    "all_1000_full_contracts": {
+      "count": 1000,
+      "chars": 1081784,
+      "est_tokens": 328815
+    },
+    "all_1000_briefs": {
+      "count": 1000,
+      "chars": 168437,
+      "est_tokens": 64027
+    },
+    "recall_k_full_contracts": {
+      "count": 16,
+      "chars": 17502,
+      "est_tokens": 5326
+    },
+    "recall_k_briefs": {
+      "count": 16,
+      "chars": 2946,
+      "est_tokens": 1118
+    }
+  },
+  "ratios": {
+    "all_full_vs_recall_brief": 367.2,
+    "all_brief_vs_recall_brief": 57.2
+  },
+  "windows_32k_needed": 11,
+  "recall_share_of_32k": 3.4,
+  "token_estimate_note": "cjk/1.2 + other/4，粗估，非 tokenizer 实测",
+  "recalled_ids": [
+    "fin.expense.claim.validate",
+    "fin.expense.claim.detail",
+    "fin.expense.policy.query",
+    "fin.expense.policy.detail",
+    "fin.expense.travel_request.detail",
+    "fin.expense.travel_request.update",
+    "fin.expense.invoice.query",
+    "fin.expense.invoice.update",
+    "fin.expense.payment.detail",
+    "fin.expense.loan.update",
+    "fin.expense.loan.reconcile",
+    "fin.expense.expense_type.detail",
+    "fin.expense.budget_occupation.detail",
+    "fin.expense.payment.update",
+    "crm.quote.update",
+    "hr.employee.detail"
+  ]
+}
