@@ -1,8 +1,12 @@
-# API Universe — An Auditable Orchestration Kernel for 1,000 Enterprise APIs
+# API Universe — No-App Orchestration for an Enterprise API Mid-Tier
 
 **English** · [中文说明](README.zh-CN.md)
 
-> A runnable, auditable prototype of an enterprise agent orchestrator: **1,000 business API contracts → a natural-language goal → hybrid recall → step-by-step orchestration → human gate → completion gate → self-written retrospective.**
+> Every enterprise already owns hundreds of interfaces behind its API mid-tier. Almost none of them are usable by a business user, because someone has to build an app, draw a workflow, or write a script first. **This repo removes that middle step.**
+>
+> 1,000 API assets → one sentence of intent → hybrid recall → step-by-step orchestration → human gate → completion gate → a retrospective the system writes about itself.
+>
+> **No new application. No workflow authored in advance. No tools registered by hand. No waiting for a project slot.** The asset catalog is the only input: the model composes the path at run time out of what actually exists, and the trace it leaves behind becomes the reusable process definition.
 >
 > Nothing here is pre-recorded. Every question you ask really calls a local LLM, really runs vector retrieval, and really issues HTTP calls against an in-process stateful enterprise world. The status codes, latencies, arguments and responses in the trace are produced at run time.
 
@@ -14,6 +18,7 @@
 
 **Part I — What this is**
 - [The one-sentence pitch](#the-one-sentence-pitch)
+- [The No-App proposition](#the-no-app-proposition)
 - [The problem it attacks: 1,000 tools do not fit in a context window](#the-problem-it-attacks-1000-tools-do-not-fit-in-a-context-window)
 - [What it takes to make that work](#what-it-takes-to-make-that-work)
 - [What "real" means in this repo](#what-real-means-in-this-repo)
@@ -59,7 +64,40 @@
 
 ## The one-sentence pitch
 
-Enterprise work crosses systems. "Reimburse my trip to Shanghai last week — project P-8821 on the expense report is missing a field, who do I ask?" touches an expense system, an ERP cost-center master, an approval engine and a notification service, in that order, with a human in the middle. This repo is a complete, runnable attempt at that, with 1,000 API contracts behind it and every step written to an immutable audit trail.
+Enterprise work crosses systems. "Reimburse my trip to Shanghai last week — project P-8821 on the expense report is missing a field, who do I ask?" touches an expense system, an ERP cost-center master, an approval engine and a notification service, in that order, with a human in the middle. Today, making that sentence executable means hiring someone to build an app, model the flow, and wire the interfaces. This repo does the wiring from a sentence, using the interfaces that are already there.
+
+## The No-App proposition
+
+**No-App** is not a slogan about chatbots. It is a claim about what no longer has to be built.
+
+| What used to be required | Why it was required | What replaces it here |
+| --- | --- | --- |
+| **An app per business scenario** | Business users cannot call HTTP; someone must give them a screen | The goal is a sentence. The orchestrator is the screen |
+| **A workflow drawn in advance** | Automation needed an explicit graph: nodes, branches, approvals | The path is composed at run time from the assets that exist, and frozen into a trace afterwards |
+| **Hand-wrapped tools** | A model can only call functions someone registered for it | The contract catalog is the tool registry; 1,000 APIs are callable without writing 1,000 wrappers |
+| **A project slot and a release cycle** | Integration work had to be scheduled | Point it at a host, a document, or a spreadsheet; assets appear in minutes, not quarters |
+
+Four statements, precisely:
+
+1. **No application.** There is no per-scenario front end and no per-scenario service. One canvas shows the run, one console onboards the assets.
+2. **No pre-authored process.** Nothing is modelled before the first run. There is no BPMN file, no YAML flow, no SOP script to maintain.
+3. **No manual tool registration.** Interfaces enter through OpenAPI documents, real HAR traffic, or a spreadsheet a human fills in — not through hand-written function definitions.
+4. **No dependency on the next integration project.** Assets are catalogued continuously — scan a range of hosts and ports, import a Swagger file, drop in a ledger — and each newly catalogued interface is immediately usable by the orchestrator.
+
+**Where the process comes from: it is observed, not modelled.**
+
+This is the part that is easy to misread as magic. The system does not know your business flow in advance, and it does not pretend to. It knows the assets, the rules (risk class, required parameters, who must approve), and the goal. It walks forward one step at a time, observing the real response before choosing the next step.
+
+The **trace** is the artefact that turns exploration into process: an append-only record of which assets were called, in what order, with which arguments, on whose approval, and what came back. Run the same intent twice and the two traces will show you where the path is stable and where it forked — which is exactly the work a process analyst used to do by interviewing people. From the second run on, that path is a reusable, auditable, editable process definition.
+
+**What it actually costs — the honest part.**
+
+- **The assets have to be readable first.** An interface that exists only as a screen and a mouse click cannot be orchestrated. Documentation, real traffic, or a human-filled ledger — one of the three is required. That is why this repo ships discovery and a ledger round trip, not just an orchestrator.
+- **The first run is exploration, not production.** It will take extra steps, hit a few refusals, and stop for a human. The completion gate exists precisely because that first run is not trustworthy on its own.
+- **The human gate does not disappear.** It moves: from "written into the diagram in advance" to "raised at run time, in front of the person who must actually decide".
+- **Nothing here is an identity system.** "Who may approve what" is a single bit today. Any real deployment needs that layer, and it is not in this repo.
+
+> The reason this is worth building anyway: the interfaces are already paid for. The mid-tier already exists, the master data already exists, the approval engine already exists. What has been missing is a way to combine them without a project per combination.
 
 ## The problem it attacks: 1,000 tools do not fit in a context window
 
